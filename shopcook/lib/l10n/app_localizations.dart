@@ -2593,6 +2593,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cook happy.'**
   String get loginHeadline2;
+
+  /// No description provided for @activeListBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Active list'**
+  String get activeListBadge;
+
+  /// No description provided for @activeListProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{checked} of {total} items · {aisles, plural, =0{all done} =1{1 aisle left} other{{aisles} aisles left}}'**
+  String activeListProgress(int checked, int total, int aisles);
+
+  /// No description provided for @homeAddByAisle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add by aisle'**
+  String get homeAddByAisle;
+
+  /// No description provided for @homeAllAisles.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get homeAllAisles;
+
+  /// No description provided for @homeLessAisles.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get homeLessAisles;
+
+  /// No description provided for @homeOpenAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get homeOpenAction;
+
+  /// No description provided for @listCardSharedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with {names}'**
+  String listCardSharedWith(String names);
+
+  /// No description provided for @listCardAllBought.
+  ///
+  /// In en, this message translates to:
+  /// **'All bought'**
+  String get listCardAllBought;
+
+  /// No description provided for @listDetailProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{checked} of {total}'**
+  String listDetailProgress(int checked, int total);
+
+  /// No description provided for @listDetailMealIngredientsInList.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 ingredient in this list} other{{count} ingredients in this list}}'**
+  String listDetailMealIngredientsInList(int count);
+
+  /// No description provided for @listDetailForMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'For: {meal}'**
+  String listDetailForMeal(String meal);
+
+  /// No description provided for @listDetailFrequentlyBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequently bought'**
+  String get listDetailFrequentlyBought;
+
+  /// No description provided for @listDetailInCart.
+  ///
+  /// In en, this message translates to:
+  /// **'In the cart'**
+  String get listDetailInCart;
+
+  /// No description provided for @listDetailListActions.
+  ///
+  /// In en, this message translates to:
+  /// **'List options'**
+  String get listDetailListActions;
+
+  /// No description provided for @librarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{saved} saved · {planned} in plan'**
+  String librarySubtitle(int saved, int planned);
+
+  /// No description provided for @librarySourceSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Websites'**
+  String get librarySourceSites;
+
+  /// No description provided for @librarySourceSiteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get librarySourceSiteShort;
+
+  /// No description provided for @libraryFilterAllLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get libraryFilterAllLabel;
+
+  /// No description provided for @libraryFilterInPlanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'In plan'**
+  String get libraryFilterInPlanLabel;
+
+  /// No description provided for @libraryFilterNotInPlanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in plan'**
+  String get libraryFilterNotInPlanLabel;
+
+  /// No description provided for @libraryAddToPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to plan'**
+  String get libraryAddToPlan;
+
+  /// No description provided for @libraryInPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'In plan'**
+  String get libraryInPlan;
+
+  /// No description provided for @libraryInPlanDay.
+  ///
+  /// In en, this message translates to:
+  /// **'In plan · {day}'**
+  String libraryInPlanDay(String day);
+
+  /// No description provided for @libraryServingsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} srv.'**
+  String libraryServingsShort(String count);
+
+  /// No description provided for @recipeWatchVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch video'**
+  String get recipeWatchVideo;
+
+  /// No description provided for @recipeOpenSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recipe'**
+  String get recipeOpenSource;
+
+  /// No description provided for @recipeStatTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get recipeStatTime;
+
+  /// No description provided for @recipeStatServings.
+  ///
+  /// In en, this message translates to:
+  /// **'Servings'**
+  String get recipeStatServings;
+
+  /// No description provided for @recipeStatSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get recipeStatSteps;
+
+  /// No description provided for @recipeTabIngredients.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients · {count}'**
+  String recipeTabIngredients(int count);
+
+  /// No description provided for @recipeTabSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation · {count}'**
+  String recipeTabSteps(int count);
+
+  /// No description provided for @recipeServingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Servings'**
+  String get recipeServingsTitle;
+
+  /// No description provided for @recipeServingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts recalculate automatically'**
+  String get recipeServingsHint;
+
+  /// No description provided for @recipeAlreadyInList.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in “{list}”'**
+  String recipeAlreadyInList(String list);
+
+  /// No description provided for @recipeHaveAtHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Have at home'**
+  String get recipeHaveAtHome;
+
+  /// No description provided for @recipeAddItemsToList.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 item to list} other{Add {count} items to list}}'**
+  String recipeAddItemsToList(int count);
+
+  /// No description provided for @recipeAllInList.
+  ///
+  /// In en, this message translates to:
+  /// **'All ingredients are in your list'**
+  String get recipeAllInList;
+
+  /// No description provided for @recipeShareTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Share recipe'**
+  String get recipeShareTooltip;
+
+  /// No description provided for @recipeStepsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the original recipe to read the preparation steps.'**
+  String get recipeStepsEmpty;
+
+  /// No description provided for @planSummaryHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'{meals, plural, =1{1 meal} other{{meals} meals}} · {ingredients, plural, =1{1 ingredient} other{{ingredients} ingredients}}'**
+  String planSummaryHeader(int meals, int ingredients);
+
+  /// No description provided for @planSummaryMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{All in your list} =1{1 missing from list} other{{count} missing from list}}'**
+  String planSummaryMissing(int count);
+
+  /// No description provided for @planAddMealSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add meal'**
+  String get planAddMealSlot;
+
+  /// No description provided for @planSlotMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get planSlotMeal;
+
+  /// No description provided for @shopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get shopTitle;
+
+  /// No description provided for @shopScreenAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen awake'**
+  String get shopScreenAwake;
+
+  /// No description provided for @shopOfTotalInCart.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total} in cart'**
+  String shopOfTotalInCart(int total);
+
+  /// No description provided for @shopAisleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered by store route · Swipe → to check'**
+  String get shopAisleHint;
+
+  /// No description provided for @shopHereNow.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re here'**
+  String get shopHereNow;
+
+  /// No description provided for @shopFinishAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish shopping'**
+  String get shopFinishAction;
+
+  /// No description provided for @shopFinishRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item left — kept for next time} other{{count} items left — kept for next time}}'**
+  String shopFinishRemaining(int count);
+
+  /// No description provided for @shopFinishAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All items are in the cart'**
+  String get shopFinishAllDone;
 }
 
 class _AppLocalizationsDelegate

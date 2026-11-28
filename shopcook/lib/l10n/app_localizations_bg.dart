@@ -54,7 +54,7 @@ class AppLocalizationsBg extends AppLocalizations {
   String get navPlan => 'План';
 
   @override
-  String get navSettings => 'Настройки';
+  String get navSettings => 'Профил';
 
   @override
   String get listsLoadError => 'Списъците не се заредиха';
@@ -1599,4 +1599,235 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get loginHeadline2 => 'Готви с радост.';
+
+  @override
+  String get activeListBadge => 'Активен списък';
+
+  @override
+  String activeListProgress(int checked, int total, int aisles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      aisles,
+      locale: localeName,
+      other: '$aisles щанда остават',
+      one: '1 щанд остава',
+      zero: 'готово',
+    );
+    return '$checked от $total продукта · $_temp0';
+  }
+
+  @override
+  String get homeAddByAisle => 'Добави по щанд';
+
+  @override
+  String get homeAllAisles => 'Всички';
+
+  @override
+  String get homeLessAisles => 'По-малко';
+
+  @override
+  String get homeOpenAction => 'Отвори';
+
+  @override
+  String listCardSharedWith(String names) {
+    return 'Споделен с $names';
+  }
+
+  @override
+  String get listCardAllBought => 'Всичко е купено';
+
+  @override
+  String listDetailProgress(int checked, int total) {
+    return '$checked от $total';
+  }
+
+  @override
+  String listDetailMealIngredientsInList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count съставки са в този списък',
+      one: '1 съставка е в този списък',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listDetailForMeal(String meal) {
+    return 'За: $meal';
+  }
+
+  @override
+  String get listDetailFrequentlyBought => 'Често купувани';
+
+  @override
+  String get listDetailInCart => 'В количката';
+
+  @override
+  String get listDetailListActions => 'Опции за списъка';
+
+  @override
+  String librarySubtitle(int saved, int planned) {
+    return '$saved запазени · $planned в плана';
+  }
+
+  @override
+  String get librarySourceSites => 'Сайтове';
+
+  @override
+  String get librarySourceSiteShort => 'Сайт';
+
+  @override
+  String get libraryFilterAllLabel => 'Всички';
+
+  @override
+  String get libraryFilterInPlanLabel => 'В плана';
+
+  @override
+  String get libraryFilterNotInPlanLabel => 'Извън плана';
+
+  @override
+  String get libraryAddToPlan => 'Добави в плана';
+
+  @override
+  String get libraryInPlan => 'В плана';
+
+  @override
+  String libraryInPlanDay(String day) {
+    return 'В плана · $day';
+  }
+
+  @override
+  String libraryServingsShort(String count) {
+    return '$count п.';
+  }
+
+  @override
+  String get recipeWatchVideo => 'Гледай видеото';
+
+  @override
+  String get recipeOpenSource => 'Отвори рецептата';
+
+  @override
+  String get recipeStatTime => 'Време';
+
+  @override
+  String get recipeStatServings => 'Порции';
+
+  @override
+  String get recipeStatSteps => 'Стъпки';
+
+  @override
+  String recipeTabIngredients(int count) {
+    return 'Съставки · $count';
+  }
+
+  @override
+  String recipeTabSteps(int count) {
+    return 'Приготвяне · $count';
+  }
+
+  @override
+  String get recipeServingsTitle => 'Порции';
+
+  @override
+  String get recipeServingsHint => 'Количествата се преизчисляват';
+
+  @override
+  String recipeAlreadyInList(String list) {
+    return 'Вече е в „$list“';
+  }
+
+  @override
+  String get recipeHaveAtHome => 'Имам вкъщи';
+
+  @override
+  String recipeAddItemsToList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Добави $count продукта в списъка',
+      one: 'Добави 1 продукт в списъка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipeAllInList => 'Всички съставки са в списъка';
+
+  @override
+  String get recipeShareTooltip => 'Сподели рецептата';
+
+  @override
+  String get recipeStepsEmpty =>
+      'Отвори оригиналната рецепта, за да видиш стъпките за приготвяне.';
+
+  @override
+  String planSummaryHeader(int meals, int ingredients) {
+    String _temp0 = intl.Intl.pluralLogic(
+      meals,
+      locale: localeName,
+      other: '$meals ястия',
+      one: '1 ястие',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      ingredients,
+      locale: localeName,
+      other: '$ingredients съставки',
+      one: '1 съставка',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String planSummaryMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count липсват в списъка',
+      one: '1 липсва в списъка',
+      zero: 'Всичко е в списъка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planAddMealSlot => 'Добави ястие';
+
+  @override
+  String get planSlotMeal => 'Ястие';
+
+  @override
+  String get shopTitle => 'Пазаруване';
+
+  @override
+  String get shopScreenAwake => 'Екранът е буден';
+
+  @override
+  String shopOfTotalInCart(int total) {
+    return 'от $total в количката';
+  }
+
+  @override
+  String get shopAisleHint =>
+      'Подредено по пътя в магазина · Плъзни → за купено';
+
+  @override
+  String get shopHereNow => 'Сега си тук';
+
+  @override
+  String get shopFinishAction => 'Приключи пазаруването';
+
+  @override
+  String shopFinishRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count продукта остават – ще се запазят за следващия път',
+      one: '1 продукт остава – ще се запази за следващия път',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shopFinishAllDone => 'Всички продукти са в количката';
 }

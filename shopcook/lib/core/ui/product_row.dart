@@ -1,35 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../design.dart';
 import 'illustration.dart';
 
-/// One checkable item: a name, an optional detail line, and a tick.
+/// One checkable item: a circle check, name, optional meta line, optional
+/// quantity pill, and trailing action.
 ///
-/// Deliberately typed to plain strings rather than to a Drift row, so the
-/// same row renders a shopping-mode item, a meal ingredient and an unassigned
-/// product without three near-copies of this layout.
-///
-/// The whole row is the tap target, and the tick is confirmed with a haptic:
-/// on a phone held one-handed in a shop, that tick is most of the feedback
-/// the user gets.
+/// Matches the Figma `Product Row` component (node `3:49`):
+/// 64px min-height, 26px circle checkbox, 16px Medium name (strikethrough +
+/// tertiary colour when checked), 12px secondary meta line, pill badge for
+/// quantity (`brand/primary-soft` unchecked, `surface/muted` checked), and a
+/// trailing action slot.
 class ProductRow extends StatelessWidget {
   final String name;
 
-  /// Quantity, unit, which meal wants it — whatever explains why the item is
-  /// on the list. Already joined by the caller.
+  /// Secondary line under the name (e.g. "За: Шницели с кайма" or notes).
   final String? details;
+
+  /// Optional quantity badge shown as a pill before [trailing] (e.g. "1 кг").
+  final String? quantityBadge;
   final bool checked;
   final ValueChanged<bool> onToggle;
-
-  /// Overflow affordances. Prefer a swipe or a long-press sheet at the call
-  /// site; this is for the cases that genuinely need a visible control.
   final Widget? trailing;
   final VoidCallback? onLongPress;
 
-  /// The item's aisle picture, beside the tick, where the list is not
-  /// already grouped by aisle. Fades with the name once ticked.
+  /// Optional aisle illustration for legacy callers.
   final Art? art;
 
   const ProductRow({
@@ -38,10 +34,14 @@ class ProductRow extends StatelessWidget {
     required this.checked,
     required this.onToggle,
     this.details,
+    this.quantityBadge,
     this.trailing,
     this.onLongPress,
     this.art,
   });
+
+  /// Divider indent matching Figma `pl-[54px]` (16px padding + 26px circle + 12px gap).
+  static const defaultIndent = 54.0;
 
   /// Where a card's separators start under rows with a picture.
   static const artIndent = 104.0;
@@ -50,6 +50,7 @@ class ProductRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final detail = details?.trim() ?? '';
+    final qty = quantityBadge?.trim() ?? '';
 
     return MergeSemantics(
       child: Semantics(
@@ -60,61 +61,89 @@ class ProductRow extends StatelessWidget {
             onToggle(!checked);
           },
           onLongPress: onLongPress,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Insets.sm,
-              Insets.xs,
-              Insets.sm,
-              Insets.xs,
-            ),
-            child: Row(
-              children: [
-                CheckDot(checked: checked),
-                const SizedBox(width: Insets.xs),
-                if (art != null) ...[
-                  AnimatedOpacity(
-                    opacity: checked ? 0.45 : 1,
-                    duration: Motion.fast,
-                    curve: Motion.enter,
-                    child: Illustration(art!, size: 40),
-                  ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                Insets.lg,
+                Insets.md,
+                trailing != null ? Insets.xs : Insets.lg,
+                Insets.md,
+              ),
+              child: Row(
+                children: [
+                  CheckDot(checked: checked, compact: true),
                   const SizedBox(width: Insets.md),
-                ] else
-                  const SizedBox(width: Insets.xs),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AnimatedDefaultTextStyle(
-                        // In step with the dot: one action, one beat.
-                        duration: Motion.fast,
-                        curve: Motion.enter,
-                        style: AppText.title.copyWith(
-                          color: checked ? palette.inkFaint : palette.ink,
-                          decoration: checked
-                              ? TextDecoration.lineThrough
-                              : null,
-                          decorationColor: palette.inkFaint,
-                        ),
-                        child: Text(name),
-                      ),
-                      if (detail.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          detail,
-                          style: AppText.caption.copyWith(
-                            color: checked
-                                ? palette.inkFaint
-                                : palette.inkMuted,
+                  if (art != null) ...[
+                    AnimatedOpacity(
+                      opacity: checked ? 0.45 : 1,
+                      duration: Motion.fast,
+                      curve: Motion.enter,
+                      child: Illustration(art!, size: 36),
+                    ),
+                    const SizedBox(width: Insets.md),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedDefaultTextStyle(
+                          duration: Motion.fast,
+                          curve: Motion.enter,
+                          style: AppText.bodyStrong.copyWith(
+                            fontFamily: 'Manrope',
+                            color: checked ? palette.inkFaint : palette.ink,
+                            decoration: checked
+                                ? TextDecoration.lineThrough
+                                : null,
+                            decorationColor: palette.inkFaint,
                           ),
+                          child: Text(name, maxLines: 2),
                         ),
+                        if (detail.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            detail,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption.copyWith(
+                              color: checked
+                                  ? palette.inkFaint
+                                  : palette.inkMuted,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                if (trailing != null) trailing!,
-                if (trailing == null) const SizedBox(width: Insets.sm),
-              ],
+                  if (qty.isNotEmpty) ...[
+                    const SizedBox(width: Insets.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Insets.md,
+                        vertical: Insets.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: checked ? palette.sunken : palette.accentSoft,
+                        borderRadius: BorderRadius.circular(Radii.pill),
+                      ),
+                      child: Text(
+                        qty,
+                        style: AppText.label.copyWith(
+                          color: checked
+                              ? palette.inkFaint
+                              : palette.accentPressed,
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (trailing != null) ...[
+                    const SizedBox(width: Insets.xs),
+                    trailing!,
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -123,53 +152,48 @@ class ProductRow extends StatelessWidget {
   }
 }
 
-/// A 44×44 tap target around a 26px dot, so it stays hittable one-handed.
-///
-/// Ticked dots are always the accent green rather than the aisle colour:
-/// "green means picked up" should mean the same thing everywhere.
+/// A circular check indicator matching Figma (`26×26` default, or `32×32` in
+/// shopping mode).
 class CheckDot extends StatelessWidget {
   final bool checked;
+  final double size;
+  final bool compact;
 
-  const CheckDot({super.key, required this.checked});
+  const CheckDot({
+    super.key,
+    required this.checked,
+    this.size = 26,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
 
-    return SizedBox(
-      width: 44,
-      height: 44,
-      child: Center(
-        child: AnimatedContainer(
-          // Feedback for the most-used control in the app, so it is quick.
-          duration: Motion.fast,
-          curve: Motion.enter,
-          width: 26,
-          height: 26,
-          // FaIcon renders a bare RichText with no box of its own — unlike
-          // Material's Icon, which centres its glyph internally. Without an
-          // alignment here the tick gets tight 26x26 constraints and lays
-          // out top-left, hanging out of the circle.
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: checked ? palette.accent : Colors.transparent,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: checked
-                  ? palette.accent
-                  : palette.ink.withValues(alpha: 0.22),
-              width: 2,
-            ),
-          ),
-          child: checked
-              ? FaIcon(
-                  FontAwesomeIcons.check,
-                  size: 13,
-                  color: palette.onAccent,
-                )
-              : null,
+    final circle = AnimatedContainer(
+      duration: Motion.fast,
+      curve: Motion.enter,
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: checked ? palette.accent : Colors.transparent,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: checked ? palette.accent : palette.inkFaint,
+          width: 2,
         ),
       ),
+      child: checked
+          ? Icon(
+              Icons.check_rounded,
+              size: size * 0.62,
+              color: palette.onAccent,
+            )
+          : null,
     );
+
+    if (compact) return circle;
+    return SizedBox(width: 44, height: 44, child: Center(child: circle));
   }
 }

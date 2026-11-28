@@ -67,23 +67,16 @@ class _AppCardState extends State<AppCard> {
     final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: palette.shadow(
-          widget.tint ?? palette.accent,
-          opacity: widget.shadowOpacity,
-        ),
+        boxShadow: palette.cardShadow,
       ),
       // Clipped Material inside the shadow decoration rather than around it,
       // so ink ripples stay inside the rounded corners and the shadow is not
-      // clipped away with them. Frosted glass: the ground shows faintly
-      // through, and a bright rim catches the edge.
+      // clipped away with them.
       child: ClipRRect(
         borderRadius: radius,
         child: Material(
-          color: palette.glass,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: BorderSide(color: palette.glassEdge),
-          ),
+          color: palette.card,
+          shape: RoundedRectangleBorder(borderRadius: radius),
           child: content,
         ),
       ),

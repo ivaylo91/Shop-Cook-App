@@ -54,7 +54,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navPlan => 'Plan';
 
   @override
-  String get navSettings => 'Settings';
+  String get navSettings => 'Profile';
 
   @override
   String get listsLoadError => 'Could not load your lists';
@@ -1598,4 +1598,234 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginHeadline2 => 'Cook happy.';
+
+  @override
+  String get activeListBadge => 'Active list';
+
+  @override
+  String activeListProgress(int checked, int total, int aisles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      aisles,
+      locale: localeName,
+      other: '$aisles aisles left',
+      one: '1 aisle left',
+      zero: 'all done',
+    );
+    return '$checked of $total items · $_temp0';
+  }
+
+  @override
+  String get homeAddByAisle => 'Add by aisle';
+
+  @override
+  String get homeAllAisles => 'All';
+
+  @override
+  String get homeLessAisles => 'Less';
+
+  @override
+  String get homeOpenAction => 'Open';
+
+  @override
+  String listCardSharedWith(String names) {
+    return 'Shared with $names';
+  }
+
+  @override
+  String get listCardAllBought => 'All bought';
+
+  @override
+  String listDetailProgress(int checked, int total) {
+    return '$checked of $total';
+  }
+
+  @override
+  String listDetailMealIngredientsInList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingredients in this list',
+      one: '1 ingredient in this list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listDetailForMeal(String meal) {
+    return 'For: $meal';
+  }
+
+  @override
+  String get listDetailFrequentlyBought => 'Frequently bought';
+
+  @override
+  String get listDetailInCart => 'In the cart';
+
+  @override
+  String get listDetailListActions => 'List options';
+
+  @override
+  String librarySubtitle(int saved, int planned) {
+    return '$saved saved · $planned in plan';
+  }
+
+  @override
+  String get librarySourceSites => 'Websites';
+
+  @override
+  String get librarySourceSiteShort => 'Website';
+
+  @override
+  String get libraryFilterAllLabel => 'All';
+
+  @override
+  String get libraryFilterInPlanLabel => 'In plan';
+
+  @override
+  String get libraryFilterNotInPlanLabel => 'Not in plan';
+
+  @override
+  String get libraryAddToPlan => 'Add to plan';
+
+  @override
+  String get libraryInPlan => 'In plan';
+
+  @override
+  String libraryInPlanDay(String day) {
+    return 'In plan · $day';
+  }
+
+  @override
+  String libraryServingsShort(String count) {
+    return '$count srv.';
+  }
+
+  @override
+  String get recipeWatchVideo => 'Watch video';
+
+  @override
+  String get recipeOpenSource => 'Open recipe';
+
+  @override
+  String get recipeStatTime => 'Time';
+
+  @override
+  String get recipeStatServings => 'Servings';
+
+  @override
+  String get recipeStatSteps => 'Steps';
+
+  @override
+  String recipeTabIngredients(int count) {
+    return 'Ingredients · $count';
+  }
+
+  @override
+  String recipeTabSteps(int count) {
+    return 'Preparation · $count';
+  }
+
+  @override
+  String get recipeServingsTitle => 'Servings';
+
+  @override
+  String get recipeServingsHint => 'Amounts recalculate automatically';
+
+  @override
+  String recipeAlreadyInList(String list) {
+    return 'Already in “$list”';
+  }
+
+  @override
+  String get recipeHaveAtHome => 'Have at home';
+
+  @override
+  String recipeAddItemsToList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count items to list',
+      one: 'Add 1 item to list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipeAllInList => 'All ingredients are in your list';
+
+  @override
+  String get recipeShareTooltip => 'Share recipe';
+
+  @override
+  String get recipeStepsEmpty =>
+      'Open the original recipe to read the preparation steps.';
+
+  @override
+  String planSummaryHeader(int meals, int ingredients) {
+    String _temp0 = intl.Intl.pluralLogic(
+      meals,
+      locale: localeName,
+      other: '$meals meals',
+      one: '1 meal',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      ingredients,
+      locale: localeName,
+      other: '$ingredients ingredients',
+      one: '1 ingredient',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String planSummaryMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count missing from list',
+      one: '1 missing from list',
+      zero: 'All in your list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planAddMealSlot => 'Add meal';
+
+  @override
+  String get planSlotMeal => 'Meal';
+
+  @override
+  String get shopTitle => 'Shopping';
+
+  @override
+  String get shopScreenAwake => 'Screen awake';
+
+  @override
+  String shopOfTotalInCart(int total) {
+    return 'of $total in cart';
+  }
+
+  @override
+  String get shopAisleHint => 'Ordered by store route · Swipe → to check';
+
+  @override
+  String get shopHereNow => 'You\'re here';
+
+  @override
+  String get shopFinishAction => 'Finish shopping';
+
+  @override
+  String shopFinishRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items left — kept for next time',
+      one: '1 item left — kept for next time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shopFinishAllDone => 'All items are in the cart';
 }

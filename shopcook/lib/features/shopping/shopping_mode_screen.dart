@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/design.dart';
 import '../../core/localization.dart';
@@ -10,205 +12,260 @@ import '../../core/settings.dart';
 import '../../core/ui/ui.dart';
 import '../../data/local/database.dart';
 import '../../data/repositories/shopping_list_repository.dart';
-import '../products/item_composer.dart';
 import '../products/item_sheet.dart';
 import '../review/review_prompt.dart';
 import '../sharing/changed_by.dart';
 import 'category_label.dart';
 import 'product_category.dart';
 
-/// Everything to buy across every meal in one flat, aisle-ordered checklist —
-/// the view you actually want while walking around a shop, one-handed.
-class ShoppingModeScreen extends ConsumerWidget {
+/// In-store Shopping Mode matching Figma Screen 06 (`06 · Режим пазаруване`):
+/// Curved emerald header with wakelock badge, oversized 48px counter, aisle
+/// groups with "You're here" pill, large 72px swipeable cards with emerald
+/// focus border on the next item, and a sticky "Finish shopping" footer.
+class ShoppingModeScreen extends ConsumerStatefulWidget {
   final ShoppingList list;
 
   const ShoppingModeScreen({super.key, required this.list});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final productsAsync = ref.watch(_shopProductsProvider(list.id));
+  ConsumerState<ShoppingModeScreen> createState() => _ShoppingModeScreenState();
+}
+
+class _ShoppingModeScreenState extends ConsumerState<ShoppingModeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WakelockPlus.enable();
+  }
+
+  @override
+  void dispose() {
+    WakelockPlus.disable();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final l10n = context.l10n;
+    final productsAsync = ref.watch(_shopProductsProvider(widget.list.id));
     final meals =
-        ref.watch(_shopMealsProvider(list.id)).valueOrNull ?? const [];
+        ref.watch(_shopMealsProvider(widget.list.id)).valueOrNull ?? const [];
     final mealNames = {for (final meal in meals) meal.id: meal.name};
 
-    return Backdrop(
+    final products = productsAsync.valueOrNull ?? const <Product>[];
+    final remaining = products.where((p) => !p.isChecked).toList();
+    final picked = products.where((p) => p.isChecked).toList();
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(title: Text(list.name)),
-        // The composer stays reachable while shopping: remembering something
-        // mid-aisle should not mean backing out of the view you are using.
+        backgroundColor: palette.surface,
         body: Column(
           children: [
-            Expanded(child: _body(context, ref, productsAsync, mealNames)),
-            ItemComposer(
-              listId: list.id,
-              hintText: context.l10n.shopComposerHint,
+            _ShoppingHeader(
+              listName: widget.list.name,
+              picked: picked.length,
+              total: products.length,
+              pickedSpend: _sum(picked),
+              listSpend: _sum(products),
+              onBack: () => Navigator.maybePop(context),
             ),
+            Expanded(
+              child: productsAsync.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(Insets.lg),
+                  child: SkeletonRows(count: 4),
+                ),
+                error: (_, __) => ErrorState(
+                  title: l10n.shopListError,
+                  details: l10n.shopListErrorDetail,
+                  onRetry: () =>
+                      ref.invalidate(_shopProductsProvider(widget.list.id)),
+                ),
+                data: (items) {
+                  if (items.isEmpty) {
+                    return EmptyState(
+                      icon: FontAwesomeIcons.cartShopping,
+                      art: Art.bag,
+                      title: l10n.shopEmptyTitle,
+                      message: l10n.shopEmptyMessage,
+                      actionLabel: l10n.shopEmptyAction,
+                      onAction: () => Navigator.pop(context),
+                    );
+                  }
+
+                  final aisleOrder = ref.watch(aisleOrderProvider);
+                  final activeAisles = <({
+                    ProductCategory category,
+                    List<Product> items,
+                  })>[];
+                  for (final category in aisleOrder) {
+                    final group = [
+                      for (final p in remaining)
+                        if (ShoppingListRepository.aisleOf(p) == category) p,
+                    ];
+                    if (group.isNotEmpty) {
+                      activeAisles.add((category: category, items: group));
+                    }
+                  }
+
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      Insets.lg,
+                      Insets.lg2,
+                      Insets.lg,
+                      Insets.xl,
+                    ),
+                    children: [
+                      Text(
+                        l10n.shopAisleHint,
+                        style: AppText.caption.copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      ),
+                      const SizedBox(height: Insets.lg),
+                      _Resizing(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (remaining.isEmpty)
+                              _DonePeak(
+                                total: items.length,
+                                onClear: picked.any((p) => p.mealId == null)
+                                    ? () async {
+                                        await _clearTicked(context);
+                                        await shopFinished(ref);
+                                      }
+                                    : null,
+                              ),
+                            for (var a = 0; a < activeAisles.length; a++) ...[
+                              if (a > 0) const SizedBox(height: Insets.lg),
+                              _AisleHeader(
+                                category: activeAisles[a].category,
+                                count: activeAisles[a].items.length,
+                                isCurrent: a == 0,
+                              ),
+                              const SizedBox(height: 10),
+                              for (
+                                var i = 0;
+                                i < activeAisles[a].items.length;
+                                i++
+                              ) ...[
+                                if (i > 0) const SizedBox(height: 10),
+                                _ShopRowCard(
+                                  key: ValueKey(activeAisles[a].items[i].id),
+                                  product: activeAisles[a].items[i],
+                                  mealNames: mealNames,
+                                  highlighted: a == 0 && i == 0,
+                                  onToggle: (v) =>
+                                      _toggle(activeAisles[a].items[i], v),
+                                  onLongPress: () => showItemSheet(
+                                    context,
+                                    ref,
+                                    activeAisles[a].items[i],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (picked.isNotEmpty) ...[
+                        const SizedBox(height: Insets.xl),
+                        Row(
+                          children: [
+                            Container(
+                              width: 32,
+                              height: 32,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: palette.aisleTile(
+                                  ProductCategory.produce,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                Icons.check_rounded,
+                                size: 18,
+                                color: palette.accent,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                l10n.listDetailInCart,
+                                style: AppText.bodyStrong.copyWith(
+                                  color: palette.inkMuted,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${picked.length}',
+                              style: AppText.label.copyWith(
+                                color: palette.inkFaint,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        AppCardList(
+                          dividerIndent: ProductRow.defaultIndent,
+                          children: [
+                            for (final product in picked)
+                              ProductRow(
+                                key: ValueKey('picked-${product.id}'),
+                                name: product.name,
+                                quantityBadge:
+                                    '${product.quantity} ${product.unit}'
+                                        .trim(),
+                                checked: true,
+                                onToggle: (v) => _toggle(product, v),
+                                onLongPress: () =>
+                                    showItemSheet(context, ref, product),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ),
+            if (products.isNotEmpty)
+              _BottomFinishBar(
+                remainingCount: remaining.length,
+                onFinish: () => _finishShopping(context, picked),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _body(
-    BuildContext context,
-    WidgetRef ref,
-    AsyncValue<List<Product>> productsAsync,
-    Map<String, String> mealNames,
-  ) {
-    final palette = context.palette;
-    final l10n = context.l10n;
-
-    return productsAsync.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(Insets.lg),
-        child: SkeletonRows(count: 4),
-      ),
-      error: (_, __) => ErrorState(
-        title: l10n.shopListError,
-        details: l10n.shopListErrorDetail,
-        onRetry: () => ref.invalidate(_shopProductsProvider(list.id)),
-      ),
-      data: (products) {
-        if (products.isEmpty) {
-          return EmptyState(
-            icon: FontAwesomeIcons.cartShopping,
-            art: Art.bag,
-            title: l10n.shopEmptyTitle,
-            message: l10n.shopEmptyMessage,
-            actionLabel: l10n.shopEmptyAction,
-            onAction: () => Navigator.pop(context),
-          );
-        }
-
-        final remaining = products.where((p) => !p.isChecked).toList();
-        final picked = products.where((p) => p.isChecked).toList();
-
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(
-            Insets.lg,
-            Insets.sm,
-            Insets.lg,
-            Insets.xxl,
-          ),
-          children: [
-            _ProgressHero(
-              picked: picked.length,
-              total: products.length,
-              pickedSpend: _sum(picked),
-              listSpend: _sum(products),
-              unpriced: products.where((p) => p.price == null).length,
-            ),
-            // Everything still to buy, and the celebration that replaces it,
-            // resize as one block. Ticking the last item swaps an aisle for
-            // the done card; without this the basket below jumped to its
-            // new place at once, leaving a gap the card then faded into.
-            _Resizing(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (remaining.isEmpty) ...[
-                    const SizedBox(height: Insets.xl),
-                    _DonePeak(
-                      total: products.length,
-                      // Only the list's own items clear; a meal's
-                      // ingredients go with the meal once it is cooked.
-                      onClear: picked.any((p) => p.mealId == null)
-                          ? () async {
-                              await _clearTicked(context, ref);
-                              await shopFinished(ref);
-                            }
-                          : null,
-                    ),
-                  ],
-                  // The user's own aisle order, so the list matches the shop
-                  // they actually walk rather than the enum's declaration
-                  // order.
-                  for (final category in ref.watch(aisleOrderProvider))
-                    ..._aisle(context, ref, category, remaining, mealNames),
-                ],
-              ),
-            ),
-            if (picked.isNotEmpty) ...[
-              const SizedBox(height: Insets.xl),
-              SectionLabel(
-                icon: FontAwesomeIcons.basketShopping,
-                label: l10n.shopInBasket,
-                count: picked.length,
-                color: palette.inkMuted,
-              ),
-              const SizedBox(height: Insets.md),
-              // Done work should recede so the eye stays on what's left.
-              // Faded against a plain surface of its own: faded straight
-              // onto the backdrop, the pattern would show through the rows.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(Radii.card),
-                ),
-                child: Opacity(
-                  opacity: 0.6,
-                  child: _ItemGroup(
-                    tint: palette.ink,
-                    products: picked,
-                    mealNames: mealNames,
-                    onToggle: (product, value) => _toggle(ref, product, value),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        );
-      },
-    );
-  }
-
-  /// Header plus grouped rows for one aisle, or nothing when it is empty.
-  List<Widget> _aisle(
-    BuildContext context,
-    WidgetRef ref,
-    ProductCategory category,
-    List<Product> remaining,
-    Map<String, String> mealNames,
-  ) {
-    final items = remaining
-        .where((p) => ShoppingListRepository.aisleOf(p) == category)
-        .toList();
-    if (items.isEmpty) return const [];
-
-    final tint = context.palette.aisle(category);
-    return [
-      const SizedBox(height: Insets.xl),
-      SectionLabel(
-        icon: category.icon,
-        art: Art.of(category),
-        label: category.label(context.l10n),
-        count: items.length,
-        color: tint,
-      ),
-      const SizedBox(height: Insets.md),
-      _ItemGroup(
-        tint: tint,
-        products: items,
-        mealNames: mealNames,
-        onToggle: (product, value) => _toggle(ref, product, value),
-      ),
-    ];
-  }
-
-  /// Total of the priced rows only. Unpriced items are not zero — they are
-  /// unknown — which is why the hero also says how many are missing.
   static double _sum(List<Product> products) =>
       products.fold(0, (total, product) => total + (product.price ?? 0));
 
-  /// Takes the bought items off the list once the shop is done, so the
-  /// list starts the next week empty, with an undo.
-  Future<void> _clearTicked(BuildContext context, WidgetRef ref) async {
+  Future<void> _finishShopping(
+    BuildContext context,
+    List<Product> picked,
+  ) async {
+    final hasClearable = picked.any((p) => p.mealId == null);
+    if (hasClearable) {
+      await _clearTicked(context);
+    }
+    await shopFinished(ref);
+    if (context.mounted) {
+      Navigator.maybePop(context);
+    }
+  }
+
+  Future<void> _clearTicked(BuildContext context) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final repository = ref.read(shoppingListRepositoryProvider);
 
-    final cleared = await repository.clearChecked(list.id);
+    final cleared = await repository.clearChecked(widget.list.id);
     if (cleared.isEmpty) return;
 
     messenger.replaceSnackBar(
@@ -222,111 +279,419 @@ class ShoppingModeScreen extends ConsumerWidget {
     );
   }
 
-  void _toggle(WidgetRef ref, Product product, bool value) {
+  void _toggle(Product product, bool value) {
+    HapticFeedback.selectionClick();
     ref
         .read(shoppingListRepositoryProvider)
         .toggleProductChecked(product.id, value);
   }
 }
 
-/// The one number that matters, sized so it reads at arm's length.
-class _ProgressHero extends StatelessWidget {
+/// Curved deep emerald header matching Figma Screen 06 (node `6:743`).
+class _ShoppingHeader extends StatelessWidget {
+  final String listName;
   final int picked;
   final int total;
   final double pickedSpend;
   final double listSpend;
-  final int unpriced;
+  final VoidCallback onBack;
 
-  const _ProgressHero({
+  const _ShoppingHeader({
+    required this.listName,
     required this.picked,
     required this.total,
     required this.pickedSpend,
     required this.listSpend,
-    required this.unpriced,
+    required this.onBack,
   });
-
-  String _encouragement(BuildContext context) {
-    final l10n = context.l10n;
-    if (picked == 0) return l10n.shopNoneYet;
-    if (picked == total) return l10n.shopAllAccountedFor;
-    return l10n.shopStillToFind(total - picked);
-  }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final l10n = context.l10n;
 
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+    return Container(
+      decoration: BoxDecoration(
+        gradient: palette.heroGradient,
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(Radii.sheet),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Insets.lg,
+            Insets.sm,
+            Insets.lg,
+            Insets.xl,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '$picked',
-                style: AppText.display.copyWith(color: palette.accent),
-              ),
-              const SizedBox(width: Insets.sm),
-              Text(
-                l10n.shopPickedOf(total),
-                style: AppText.body.copyWith(color: palette.inkMuted),
-              ),
-            ],
-          ),
-          const SizedBox(height: Insets.lg),
-          AppProgressBar(done: picked, total: total),
-          const SizedBox(height: Insets.md),
-          Text(
-            _encouragement(context),
-            style: AppText.caption.copyWith(color: palette.inkFaint),
-          ),
-          if (listSpend > 0) ...[
-            const SizedBox(height: Insets.md),
-            Divider(height: 1, color: palette.divider),
-            const SizedBox(height: Insets.md),
-            Row(
-              children: [
-                FaIcon(
-                  FontAwesomeIcons.receipt,
-                  size: 13,
-                  color: palette.inkFaint,
-                ),
-                const SizedBox(width: Insets.sm),
-                Expanded(
-                  child: Text(
-                    l10n.priceInBasket(context.money(pickedSpend)),
-                    style: AppText.caption.copyWith(color: palette.inkMuted),
+              Row(
+                children: [
+                  RoundIconButton(
+                    materialIcon: Icons.arrow_back_rounded,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
+                    backgroundColor: Colors.white.withValues(alpha: 0.14),
+                    foregroundColor: Colors.white,
+                    borderColor: Colors.transparent,
+                    onPressed: onBack,
                   ),
-                ),
-                Text(
-                  l10n.priceSoFar(context.money(listSpend)),
-                  style: AppText.caption.copyWith(
-                    color: palette.ink,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(width: Insets.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.shopTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.headline.copyWith(color: Colors.white),
+                        ),
+                        Text(
+                          listName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.caption.copyWith(
+                            color: Colors.white.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: Insets.sm),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome_outlined,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          l10n.shopScreenAwake,
+                          style: AppText.caption.copyWith(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Insets.lg),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    '$picked',
+                    style: const TextStyle(
+                      fontSize: 48,
+                      fontWeight: FontWeight.w700,
+                      height: 52 / 48,
+                      letterSpacing: -0.5,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: Insets.sm),
+                  Expanded(
+                    child: Text(
+                      l10n.shopOfTotalInCart(total),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Insets.lg),
+              AppProgressBar(
+                done: picked,
+                total: total,
+                height: 8,
+                color: Colors.white,
+                trackColor: Colors.white.withValues(alpha: 0.22),
+              ),
+              if (listSpend > 0) ...[
+                const SizedBox(height: Insets.sm),
+                Row(
+                  children: [
+                    Text(
+                      l10n.priceInBasket(context.money(pickedSpend)),
+                      style: AppText.caption.copyWith(
+                        color: Colors.white.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      l10n.priceSoFar(context.money(listSpend)),
+                      style: AppText.caption.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-            if (unpriced > 0) ...[
-              const SizedBox(height: Insets.xs),
-              Text(
-                l10n.priceUnpriced(unpriced),
-                style: AppText.caption.copyWith(color: palette.inkFaint),
-              ),
             ],
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Lets its child change height over a moment rather than at once, so what
-/// sits below glides to its new place. Movement, so it is skipped when the
-/// phone asks for less.
+class _AisleHeader extends StatelessWidget {
+  final ProductCategory category;
+  final int count;
+  final bool isCurrent;
+
+  const _AisleHeader({
+    required this.category,
+    required this.count,
+    required this.isCurrent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final l10n = context.l10n;
+
+    return Row(
+      children: [
+        AisleBadge.shop(category: category),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            category.label(l10n),
+            style: AppText.bodyStrong.copyWith(color: palette.ink),
+          ),
+        ),
+        if (isCurrent)
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: Insets.xs,
+            ),
+            decoration: BoxDecoration(
+              color: palette.accentSoft,
+              borderRadius: BorderRadius.circular(Radii.pill),
+            ),
+            child: Text(
+              l10n.shopHereNow,
+              style: AppText.caption.copyWith(color: palette.accentPressed),
+            ),
+          )
+        else
+          Text(
+            '$count',
+            style: AppText.label.copyWith(color: palette.inkFaint),
+          ),
+      ],
+    );
+  }
+}
+
+/// Large 72px tactile card for Shopping Mode, with swipe-right to check off
+/// and optional emerald focus border on the next item (Figma Screen 06).
+class _ShopRowCard extends ConsumerWidget {
+  final Product product;
+  final Map<String, String> mealNames;
+  final bool highlighted;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onLongPress;
+
+  const _ShopRowCard({
+    super.key,
+    required this.product,
+    required this.mealNames,
+    required this.highlighted,
+    required this.onToggle,
+    required this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = context.palette;
+    final l10n = context.l10n;
+    final qty = '${product.quantity} ${product.unit}'.trim();
+    final mealName = product.mealId != null ? mealNames[product.mealId] : null;
+    final metaParts = <String>[
+      if (mealName != null && mealName.isNotEmpty)
+        l10n.listDetailForMeal(mealName),
+      if (product.price != null) context.money(product.price!),
+      ?changedByLabel(
+        context,
+        product,
+        names:
+            ref.watch(memberNamesProvider(product.listId)).valueOrNull ??
+            const {},
+        me: ref.watch(currentUserIdProvider),
+      ),
+    ];
+    final meta = metaParts.join(' · ');
+
+    final card = DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: highlighted
+            ? Border.all(color: palette.accent, width: 2)
+            : null,
+        boxShadow: palette.cardShadow,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(Radii.card),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.card),
+          onTap: () => onToggle(!product.isChecked),
+          onLongPress: onLongPress,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 72),
+            child: Padding(
+              padding: const EdgeInsets.all(Insets.lg),
+              child: Row(
+                children: [
+                  CheckDot(
+                    checked: product.isChecked,
+                    size: 32,
+                    compact: true,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          product.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.headline.copyWith(color: palette.ink),
+                        ),
+                        if (meta.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption.copyWith(
+                              color: palette.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (qty.isNotEmpty) ...[
+                    const SizedBox(width: Insets.md),
+                    Text(
+                      qty,
+                      style: AppText.bodyStrong.copyWith(
+                        color: palette.inkMuted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Dismissible(
+      key: ValueKey('swipe-${product.id}'),
+      direction: DismissDirection.startToEnd,
+      background: Container(
+        decoration: BoxDecoration(
+          color: palette.accentSoft,
+          borderRadius: BorderRadius.circular(Radii.card),
+        ),
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: Insets.xl),
+        child: Icon(Icons.check_rounded, size: 26, color: palette.accent),
+      ),
+      confirmDismiss: (_) async {
+        onToggle(true);
+        return false;
+      },
+      child: card,
+    );
+  }
+}
+
+/// Sticky bottom bar with primary "Finish shopping" button (Figma Screen 06).
+class _BottomFinishBar extends StatelessWidget {
+  final int remainingCount;
+  final VoidCallback onFinish;
+
+  const _BottomFinishBar({
+    required this.remainingCount,
+    required this.onFinish,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final l10n = context.l10n;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.card,
+        boxShadow: palette.cardShadow,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          Insets.lg,
+          14,
+          Insets.lg,
+          bottom > 0 ? bottom + Insets.sm : 18,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: PressScale(
+                child: FilledButton(
+                  onPressed: onFinish,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  child: Text(l10n.shopFinishAction),
+                ),
+              ),
+            ),
+            const SizedBox(height: Insets.sm),
+            Text(
+              remainingCount > 0
+                  ? l10n.shopFinishRemaining(remainingCount)
+                  : l10n.shopFinishAllDone,
+              textAlign: TextAlign.center,
+              style: AppText.caption.copyWith(color: palette.inkMuted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Resizing extends StatelessWidget {
   final Widget child;
 
@@ -345,12 +710,8 @@ class _Resizing extends StatelessWidget {
   }
 }
 
-/// The peak: the moment the last item goes in the basket.
 class _DonePeak extends StatelessWidget {
   final int total;
-
-  /// Clears the bought items off the list; null when there are none to
-  /// clear.
   final VoidCallback? onClear;
 
   const _DonePeak({required this.total, this.onClear});
@@ -363,9 +724,6 @@ class _DonePeak extends StatelessWidget {
       tween: Tween(begin: 0.92, end: 1),
       duration: Motion.slow,
       curve: Motion.emphasis,
-      // The one celebration in the app, so it may overshoot. It fades in
-      // over the first part of the scale, so it arrives rather than pops;
-      // with motion reduced it only fades.
       builder: (context, scale, child) => Opacity(
         opacity: ((scale - 0.92) / 0.06).clamp(0.0, 1.0),
         child: Transform.scale(
@@ -380,28 +738,19 @@ class _DonePeak extends StatelessWidget {
           vertical: Insets.xxl,
         ),
         decoration: BoxDecoration(
-          // The tint laid over the solid surface, not over whatever is
-          // behind: the backdrop's pattern must not run under the message.
-          color: palette.wash(palette.accent, palette.isDark ? 0.14 : 0.08),
-          borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(
-            color: palette.accent.withValues(
-              alpha: palette.isDark ? 0.28 : 0.16,
-            ),
-          ),
+          color: palette.accentSoft,
+          borderRadius: BorderRadius.circular(Radii.hero),
         ),
         child: Column(
           children: [
             Container(
               padding: const EdgeInsets.all(Insets.lg),
               decoration: BoxDecoration(
-                color: palette.accent.withValues(
-                  alpha: palette.isDark ? 0.22 : 0.14,
-                ),
+                color: palette.card,
                 shape: BoxShape.circle,
               ),
-              child: FaIcon(
-                FontAwesomeIcons.check,
+              child: Icon(
+                Icons.check_rounded,
                 size: 32,
                 color: palette.accent,
               ),
@@ -409,7 +758,7 @@ class _DonePeak extends StatelessWidget {
             const SizedBox(height: Insets.lg),
             Text(
               context.l10n.shopDoneTitle,
-              style: AppText.title.copyWith(color: palette.ink),
+              style: AppText.titleLarge.copyWith(color: palette.ink),
             ),
             const SizedBox(height: Insets.sm),
             Text(
@@ -430,55 +779,6 @@ class _DonePeak extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Rows for one aisle, grouped into a single card so the list has rhythm.
-class _ItemGroup extends ConsumerWidget {
-  final Color tint;
-  final List<Product> products;
-  final Map<String, String> mealNames;
-  final void Function(Product product, bool value) onToggle;
-
-  const _ItemGroup({
-    required this.tint,
-    required this.products,
-    required this.mealNames,
-    required this.onToggle,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return AppCardList(
-      tint: tint,
-      children: [
-        for (final product in products)
-          ProductRow(
-            key: ValueKey(product.id),
-            name: product.name,
-            // Why it's on the list: how much, which meal wants it, what it
-            // cost.
-            details: [
-              '${product.quantity} ${product.unit}'.trim(),
-              if (product.price != null) context.money(product.price!),
-              ?changedByLabel(
-                context,
-                product,
-                names:
-                    ref
-                        .watch(memberNamesProvider(product.listId))
-                        .valueOrNull ??
-                    const {},
-                me: ref.watch(currentUserIdProvider),
-              ),
-              if (product.mealId != null) mealNames[product.mealId] ?? '',
-            ].where((part) => part.isNotEmpty).join(' · '),
-            checked: product.isChecked,
-            onToggle: (value) => onToggle(product, value),
-            onLongPress: () => showItemSheet(context, ref, product),
-          ),
-      ],
     );
   }
 }

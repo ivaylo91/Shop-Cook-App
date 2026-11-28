@@ -5,6 +5,7 @@
 /// block that might want it.
 library;
 
+export 'aisle_badge.dart';
 export 'app_card.dart';
 export 'app_sheet.dart';
 export 'backdrop.dart';

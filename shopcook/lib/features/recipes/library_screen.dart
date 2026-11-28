@@ -9,15 +9,12 @@ import '../../core/providers.dart';
 import '../../core/ui/ui.dart';
 import '../../data/local/database.dart';
 import '../../data/repositories/recipe_repository.dart';
+import '../cooking/scale_ingredients.dart';
 import 'library_search.dart';
 import 'recipe_link_dialog.dart';
 import 'recipe_thumbnail.dart';
 
-/// Every recipe the user has kept, independent of any meal.
-///
-/// Recipes used to belong to exactly one meal and vanish with it, so the
-/// bolognese found last month had to be found again this month. Here it
-/// stays, and goes onto as many meals as it is cooked for.
+/// Every saved recipe in the library, matching Figma Screen 03 (`03 · Рецепти`).
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
@@ -25,7 +22,6 @@ class LibraryScreen extends ConsumerStatefulWidget {
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
 }
 
-/// Which recipes the chips at the top of the library let through.
 enum _Filter { all, inMeal, noMeal }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
@@ -37,6 +33,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final libraryAsync = ref.watch(libraryProvider);
+    final libraryData = libraryAsync.valueOrNull ?? const <LibraryRecipe>[];
+    final inPlanCount = libraryData.where((e) => e.mealCount > 0).length;
+
     ref.listen(libraryProvider, (_, next) {
       final library = next.valueOrNull;
       if (library == null) return;
@@ -49,12 +48,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: ScreenHeader(
+          large: true,
+          subtitle: l10n.librarySubtitle(libraryData.length, inPlanCount),
           title: l10n.navRecipes,
           trailing: [
             RoundIconButton(
-              icon: _searching
-                  ? FontAwesomeIcons.xmark
-                  : FontAwesomeIcons.magnifyingGlass,
+              materialIcon: _searching
+                  ? Icons.close_rounded
+                  : Icons.search_rounded,
               tooltip: l10n.librarySearchHint,
               onPressed: () => setState(() {
                 _searching = !_searching;
@@ -88,7 +89,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 Insets.lg,
                 Insets.sm,
                 Insets.lg,
-                96,
+                120,
               ),
               children: [
                 if (_searching) ...[
@@ -98,16 +99,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       hintText: l10n.librarySearchHint,
-                      prefixIcon: const Padding(
-                        padding: EdgeInsets.all(Insets.md),
-                        child: FaIcon(
-                          FontAwesomeIcons.magnifyingGlass,
-                          size: 15,
-                        ),
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(Radii.pill),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(Radii.pill),
+                        borderSide: BorderSide(color: context.palette.divider),
                       ),
                     ),
                   ),
-                  const SizedBox(height: Insets.lg),
+                  const SizedBox(height: Insets.lg2),
                 ],
                 const _ImportCard(),
                 if (library.isEmpty)
@@ -118,22 +120,32 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     message: l10n.libraryEmptyMessage,
                   )
                 else ...[
-                  const SizedBox(height: Insets.lg),
+                  const SizedBox(height: Insets.lg2),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     clipBehavior: Clip.none,
                     child: Row(
                       children: [
-                        for (final (filter, label) in [
-                          (_Filter.all, l10n.libraryFilterAll(library.length)),
-                          (_Filter.inMeal, l10n.libraryFilterInMeal(inMeal)),
+                        for (final (filter, label, count) in [
+                          (
+                            _Filter.all,
+                            l10n.libraryFilterAllLabel,
+                            library.length,
+                          ),
+                          (
+                            _Filter.inMeal,
+                            l10n.libraryFilterInPlanLabel,
+                            inMeal,
+                          ),
                           (
                             _Filter.noMeal,
-                            l10n.libraryFilterNoMeal(library.length - inMeal),
+                            l10n.libraryFilterNotInPlanLabel,
+                            library.length - inMeal,
                           ),
                         ]) ...[
                           _FilterChip(
                             label: label,
+                            count: count,
                             selected: _filter == filter,
                             onTap: () => setState(() => _filter = filter),
                           ),
@@ -142,11 +154,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: Insets.lg),
+                  const SizedBox(height: Insets.lg2),
                   if (shown.isEmpty)
                     InlineNote(message: l10n.libraryNoMatch(_query.trim())),
                   for (final (index, entry) in shown.indexed) ...[
-                    if (index > 0) const SizedBox(height: Insets.md),
+                    if (index > 0) const SizedBox(height: Insets.lg2),
                     _LibraryCard(entry: entry),
                   ],
                 ],
@@ -159,8 +171,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 }
 
-/// The banner at the top of the library: paste a link, and the recipe is
-/// kept, its ingredients ready to go onto a list.
+/// Gradient import banner matching Figma Screen 03 (`Import card`, node `5:386`).
 class _ImportCard extends ConsumerStatefulWidget {
   const _ImportCard();
 
@@ -186,7 +197,6 @@ class _ImportCardState extends ConsumerState<_ImportCard> {
 
     final url = normaliseRecipeUrl(_link.text);
     if (url == null) {
-      // Nothing typed: the full dialog, which also takes a title.
       if (_link.text.trim().isEmpty) {
         await addLinkToLibrary(context, ref);
       } else {
@@ -219,113 +229,135 @@ class _ImportCardState extends ConsumerState<_ImportCard> {
     final l10n = context.l10n;
 
     return Container(
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(Insets.lg2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Radii.hero),
         gradient: LinearGradient(
-          begin: const Alignment(-1, -0.58),
-          end: const Alignment(1, 0.58),
+          begin: const Alignment(-0.8, -0.7),
+          end: const Alignment(0.8, 0.7),
           colors: palette.isDark
-              ? const [Color(0xFF2E2819), Color(0xFF1F3A2C)]
-              : const [Color(0xFFFBEBD5), Color(0xFFD9F0E3)],
+              ? const [Color(0xFF2D251A), Color(0xFF182E24)]
+              : const [Color(0xFFFFF2E0), Color(0xFFE3F2EB)],
         ),
-        border: Border.all(color: palette.glassEdge),
-        boxShadow: palette.shadow(palette.accent, opacity: 0.10),
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Positioned(
-            right: -10,
-            top: -6,
-            child: Illustration(Art.cooking, size: 116),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.libraryImportTitle,
+                      style: AppText.headline.copyWith(color: palette.ink),
+                    ),
+                    const SizedBox(height: Insets.xs),
+                    Text(
+                      l10n.libraryImportSubtitle,
+                      style: AppText.label.copyWith(color: palette.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Insets.md),
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: palette.card,
+                  borderRadius: BorderRadius.circular(Radii.card),
+                ),
+                child: Icon(
+                  Icons.auto_awesome_outlined,
+                  size: 24,
+                  color: palette.tomato,
+                ),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 14),
+          Container(
+            height: 56,
+            padding: const EdgeInsets.only(left: Insets.lg, right: 6),
+            decoration: BoxDecoration(
+              color: palette.card,
+              borderRadius: BorderRadius.circular(Radii.pill),
+            ),
+            child: Row(
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 96),
-                  child: Text(
-                    l10n.libraryImportTitle,
-                    style: AppText.title.copyWith(
-                      fontSize: 19,
-                      height: 1.25,
-                      fontWeight: FontWeight.w800,
-                      color: palette.heroInk,
+                Icon(Icons.link_rounded, size: 20, color: palette.inkFaint),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _link,
+                    keyboardType: TextInputType.url,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _save(),
+                    style: AppText.body.copyWith(color: palette.ink),
+                    decoration: InputDecoration(
+                      hintText: l10n.libraryPasteLink,
+                      hintStyle: AppText.body.copyWith(color: palette.inkFaint),
+                      filled: false,
+                      isDense: true,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        vertical: Insets.md,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: Insets.xs),
-                Padding(
-                  padding: const EdgeInsets.only(right: 96),
-                  child: Text(
-                    l10n.libraryImportSubtitle,
-                    style: AppText.caption.copyWith(color: palette.inkMuted),
-                  ),
-                ),
-                const SizedBox(height: Insets.lg),
-                Container(
-                  height: 52,
-                  padding: const EdgeInsets.only(left: Insets.lg, right: 6),
-                  decoration: BoxDecoration(
-                    color: palette.floating,
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                  child: Row(
-                    children: [
-                      FaIcon(
-                        FontAwesomeIcons.link,
-                        size: 14,
-                        color: palette.inkMuted,
+                PressScale(
+                  child: FilledButton(
+                    onPressed: _busy ? null : _save,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Insets.xl,
                       ),
-                      const SizedBox(width: Insets.md),
-                      Expanded(
-                        child: TextField(
-                          controller: _link,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _save(),
-                          decoration: InputDecoration(
-                            hintText: l10n.libraryPasteLink,
-                            filled: false,
-                            isDense: true,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: Insets.md,
+                      textStyle: AppText.bodyStrong.copyWith(
+                        fontFamily: 'Manrope',
+                      ),
+                    ),
+                    child: _busy
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.onAccent,
                             ),
-                          ),
-                        ),
-                      ),
-                      PressScale(
-                        child: FilledButton(
-                          onPressed: _busy ? null : _save,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Insets.lg,
-                            ),
-                          ),
-                          child: _busy
-                              ? SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: palette.onAccent,
-                                  ),
-                                )
-                              : Text(l10n.libraryImportAction),
-                        ),
-                      ),
-                    ],
+                          )
+                        : Text(l10n.libraryImportAction),
                   ),
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: Insets.lg,
+            runSpacing: Insets.xs,
+            children: [
+              _SourceHint(
+                icon: Icons.play_arrow_outlined,
+                label: l10n.recipeSourceVideo,
+              ),
+              _SourceHint(
+                icon: Icons.language_rounded,
+                label: l10n.librarySourceSites,
+              ),
+              const _SourceHint(
+                icon: Icons.auto_awesome_outlined,
+                label: 'TikTok',
+              ),
+            ],
           ),
         ],
       ),
@@ -333,14 +365,36 @@ class _ImportCardState extends ConsumerState<_ImportCard> {
   }
 }
 
-/// A pill that narrows the library: filled when chosen.
+class _SourceHint extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _SourceHint({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: palette.inkMuted),
+        const SizedBox(width: 6),
+        Text(label, style: AppText.caption.copyWith(color: palette.inkMuted)),
+      ],
+    );
+  }
+}
+
+/// Pill filter chip matching Figma `Chip` component (node `3:24`).
 class _FilterChip extends StatelessWidget {
   final String label;
+  final int count;
   final bool selected;
   final VoidCallback onTap;
 
   const _FilterChip({
     required this.label,
+    required this.count,
     required this.selected,
     required this.onTap,
   });
@@ -353,20 +407,38 @@ class _FilterChip extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? palette.accent : palette.floating,
-        borderRadius: BorderRadius.circular(19),
+        color: selected ? palette.accent : palette.card,
+        shape: StadiumBorder(
+          side: selected
+              ? BorderSide.none
+              : BorderSide(color: palette.divider),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(19),
+          customBorder: const StadiumBorder(),
           onTap: onTap,
-          child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: AppText.caption.copyWith(
-                fontWeight: FontWeight.w700,
-                color: selected ? palette.onAccent : palette.ink,
+          child: SizedBox(
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: AppText.label.copyWith(
+                      color: selected ? palette.onAccent : palette.ink,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$count',
+                    style: AppText.label.copyWith(
+                      color: selected
+                          ? palette.onAccent.withValues(alpha: 0.8)
+                          : palette.inkFaint,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -376,8 +448,7 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-/// Asks for a link and saves it to the library. Public so the share-sheet
-/// intake can land a shared link in the same place.
+/// Asks for a link and saves it to the library.
 Future<void> addLinkToLibrary(
   BuildContext context,
   WidgetRef ref, {
@@ -419,13 +490,12 @@ class _LibraryCard extends ConsumerWidget {
     final l10n = context.l10n;
     final recipe = entry.recipe;
     final isVideo = recipe.sourceType == RecipeSourceType.video;
-
     final inMeal = entry.mealCount > 0;
+    final details = RecipeRepository.decodeDetails(recipe.details);
+    final servingsNum = details == null ? null : baseServings(details.servings);
 
     return AppCard(
-      padding: const EdgeInsets.all(10),
-      tint: palette.ink,
-      shadowOpacity: 0.06,
+      padding: const EdgeInsets.all(Insets.md),
       onTap: () => context.push('/recipe', extra: recipe),
       onLongPress: () => _actions(context, ref),
       child: Row(
@@ -433,79 +503,119 @@ class _LibraryCard extends ConsumerWidget {
           RecipeThumbnail(
             url: recipe.thumbnailUrl,
             isVideo: isVideo,
-            width: 84,
-            height: 84,
-            radius: 16,
+            width: 88,
+            height: 88,
+            radius: 14,
+            seed: recipe.id,
           ),
-          const SizedBox(width: Insets.md),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   recipe.title,
-                  style: AppText.body.copyWith(
-                    color: palette.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppText.bodyStrong.copyWith(color: palette.ink),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: Insets.xs),
-                Row(
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: Insets.md,
+                  runSpacing: Insets.xs,
                   children: [
-                    FaIcon(
-                      isVideo
-                          ? FontAwesomeIcons.youtube
-                          : FontAwesomeIcons.globe,
-                      size: 12,
-                      color: isVideo
-                          ? const Color(0xFFD93025)
-                          : palette.inkMuted,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        isVideo
-                            ? l10n.recipeSourceVideo
-                            : l10n.recipeSourceWeb,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.caption.copyWith(
-                          color: palette.inkMuted,
-                        ),
+                    if (details != null && details.minutes > 0)
+                      _MetaItem(
+                        icon: Icons.schedule_rounded,
+                        label: l10n.cookModeMinutes(details.minutes),
                       ),
+                    if (servingsNum != null)
+                      _MetaItem(
+                        icon: Icons.group_outlined,
+                        label: l10n.libraryServingsShort('$servingsNum'),
+                      ),
+                    _MetaItem(
+                      icon: isVideo
+                          ? Icons.play_arrow_outlined
+                          : Icons.language_rounded,
+                      label: isVideo
+                          ? l10n.recipeSourceVideo
+                          : l10n.librarySourceSiteShort,
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: inMeal
-                        ? palette.accent.withValues(
-                            alpha: palette.isDark ? 0.22 : 0.14,
-                          )
-                        : palette.sunken,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    l10n.libraryBadgeMeals(entry.mealCount),
-                    style: AppText.caption.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: inMeal ? palette.heroInk : palette.inkMuted,
+                if (inMeal)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: Insets.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.accentSoft,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.calendar_today_outlined,
+                          size: 14,
+                          color: palette.accentPressed,
+                        ),
+                        const SizedBox(width: Insets.xs),
+                        Text(
+                          l10n.libraryInPlan,
+                          style: AppText.caption.copyWith(
+                            color: palette.accentPressed,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Material(
+                    color: Colors.transparent,
+                    shape: StadiumBorder(
+                      side: BorderSide(color: palette.divider),
+                    ),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => _addToMeal(context, ref),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: Insets.xs,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.add_rounded,
+                              size: 14,
+                              color: palette.inkMuted,
+                            ),
+                            const SizedBox(width: Insets.xs),
+                            Text(
+                              l10n.libraryAddToPlan,
+                              style: AppText.caption.copyWith(
+                                color: palette.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
           IconButton(
-            icon: const FaIcon(FontAwesomeIcons.ellipsisVertical, size: 15),
+            icon: Icon(
+              Icons.more_vert_rounded,
+              size: 20,
+              color: palette.inkFaint,
+            ),
             tooltip: l10n.itemActions,
             onPressed: () => _actions(context, ref),
           ),
@@ -583,7 +693,6 @@ class _LibraryCard extends ConsumerWidget {
               ListTile(
                 leading: const FaIcon(FontAwesomeIcons.utensils, size: 16),
                 title: Text(option.meal.name),
-                // Meal names repeat across weeks; the list says which one.
                 subtitle: Text(option.listName),
                 onTap: () => Navigator.pop(context, option.meal),
               ),
@@ -614,6 +723,26 @@ class _LibraryCard extends ConsumerWidget {
 
     await ref.read(recipeRepositoryProvider).deleteRecipe(entry.recipe.id);
     messenger.replaceSnackBar(SnackBar(content: Text(l10n.libraryDeleted)));
+  }
+}
+
+class _MetaItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _MetaItem({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: palette.inkMuted),
+        const SizedBox(width: Insets.xs),
+        Text(label, style: AppText.caption.copyWith(color: palette.inkMuted)),
+      ],
+    );
   }
 }
 

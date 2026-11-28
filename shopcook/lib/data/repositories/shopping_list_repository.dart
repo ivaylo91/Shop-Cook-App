@@ -105,15 +105,17 @@ class ShoppingListRepository {
 
   Stream<List<Meal>> watchMeals(String listId) => _db.watchMealsForList(listId);
 
-  Future<void> createMeal(String listId, String name) {
-    return _db.insertMeal(
+  Future<String> createMeal(String listId, String name) async {
+    final id = _uuid.v4();
+    await _db.insertMeal(
       MealsCompanion.insert(
-        id: _uuid.v4(),
+        id: id,
         listId: listId,
         name: name,
         createdAt: DateTime.now(),
       ),
     );
+    return id;
   }
 
   Future<void> deleteMeal(String id) => _db.deleteMeal(id);

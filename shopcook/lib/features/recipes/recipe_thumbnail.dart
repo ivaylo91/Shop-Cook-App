@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../core/design.dart';
 
-/// A recipe's picture, or a quiet placeholder when there is none or it fails
-/// to load.
-///
-/// Shared by the meal screen and the library so a recipe looks the same
-/// wherever it appears.
+/// A recipe's picture, or a warm Figma gradient tile with a clean icon when
+/// there is no image or it fails to load.
 class RecipeThumbnail extends StatelessWidget {
   final String url;
   final bool isVideo;
@@ -15,29 +11,53 @@ class RecipeThumbnail extends StatelessWidget {
   final double height;
   final double radius;
 
+  /// Optional stable seed so each recipe gets a consistent warm fallback hue.
+  final String? seed;
+
   const RecipeThumbnail({
     super.key,
     required this.url,
     required this.isVideo,
-    this.width = 96,
-    this.height = 72,
-    this.radius = Radii.chip,
+    this.width = 88,
+    this.height = 88,
+    this.radius = 14,
+    this.seed,
   });
+
+  static const _gradients = [
+    [Color(0xFFED9E61), Color(0xFFC75938)], // Terracotta
+    [Color(0xFFFCCC66), Color(0xFFE58C33)], // Warm amber
+    [Color(0xFFBFD98C), Color(0xFF73A659)], // Fresh herb
+  ];
+
+  static const _icons = [
+    Icons.restaurant_rounded,
+    Icons.local_fire_department_outlined,
+    Icons.restaurant_rounded,
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
+    final hash = (seed ?? url).hashCode.abs();
+    final idx = hash % _gradients.length;
+    final colors = _gradients[idx];
+    final iconSize = (width < height ? width : height) * 0.38;
 
     final fallback = Container(
       width: width,
       height: height,
-      color: palette.sunken,
-      // FaIcon has no box of its own; without this it sits in the corner.
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ),
+      ),
       alignment: Alignment.center,
-      child: FaIcon(
-        isVideo ? FontAwesomeIcons.play : FontAwesomeIcons.fileLines,
-        size: 18,
-        color: palette.inkFaint,
+      child: Icon(
+        _icons[idx],
+        size: iconSize.clamp(18.0, 48.0),
+        color: Colors.white.withValues(alpha: 0.92),
       ),
     );
 

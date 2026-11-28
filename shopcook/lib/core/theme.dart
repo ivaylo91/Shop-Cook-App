@@ -5,17 +5,7 @@ import 'design.dart';
 import 'ui/transitions.dart';
 
 /// Builds the app theme for one brightness from [AppPalette].
-///
-/// The scheme starts from a seed so every Material slot is filled with
-/// something harmonious, then the slots the UI actually shows are pinned to
-/// the palette. Seeding alone was the old bug: `fromSeed` generates its own
-/// ramp of greens and greys, so a screen reading `Theme.of(context)` and a
-/// screen reading the tokens rendered two different apps. Pinning the visible
-/// slots means plain Material widgets are on the design system for free —
-/// which is what makes the untouched screens presentable before anyone
-/// rewrites their layout.
-/// Corner radius of text fields.
-const _field = 18.0;
+const _field = 16.0;
 
 ThemeData buildAppTheme(Brightness brightness) {
   final palette = brightness == Brightness.dark
@@ -29,6 +19,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       ).copyWith(
         primary: palette.accent,
         onPrimary: palette.onAccent,
+        error: palette.danger,
         surface: palette.surface,
         onSurface: palette.ink,
         onSurfaceVariant: palette.inkMuted,
@@ -39,43 +30,32 @@ ThemeData buildAppTheme(Brightness brightness) {
         outlineVariant: palette.divider,
       );
 
-  // AppText leaves colour and family unset so it can be merged over. Mapped
-  // onto the slots Material widgets read: ListTile takes its title from
-  // bodyLarge and its subtitle from bodyMedium, dialogs take their title
-  // from headlineSmall.
   final textTheme = TextTheme(
     displaySmall: AppText.display.copyWith(color: palette.ink),
-    headlineMedium: AppText.display.copyWith(fontSize: 26, color: palette.ink),
-    headlineSmall: AppText.title.copyWith(fontSize: 21, color: palette.ink),
-    titleLarge: AppText.title.copyWith(fontSize: 19, color: palette.ink),
-    titleMedium: AppText.title.copyWith(color: palette.ink),
-    titleSmall: AppText.body.copyWith(
+    headlineMedium: AppText.titleLarge.copyWith(color: palette.ink),
+    headlineSmall: AppText.headline.copyWith(color: palette.ink),
+    titleLarge: AppText.headline.copyWith(color: palette.ink),
+    titleMedium: AppText.bodyStrong.copyWith(color: palette.ink),
+    titleSmall: AppText.label.copyWith(
       fontWeight: FontWeight.w600,
       color: palette.ink,
     ),
-    bodyLarge: AppText.title.copyWith(color: palette.ink),
+    bodyLarge: AppText.bodyStrong.copyWith(color: palette.ink),
     bodyMedium: AppText.body.copyWith(color: palette.ink),
     bodySmall: AppText.caption.copyWith(color: palette.inkMuted),
-    labelLarge: AppText.body.copyWith(fontWeight: FontWeight.w600),
-    labelMedium: AppText.caption.copyWith(fontWeight: FontWeight.w600),
+    labelLarge: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w600),
+    labelMedium: AppText.label.copyWith(color: palette.inkMuted),
     labelSmall: AppText.caption.copyWith(color: palette.inkFaint),
   );
 
-  // No useMaterial3 flag: Material 3 is the default, and the flag has been
-  // deprecated on its way out of ThemeData.
   final base = ThemeData(
     brightness: brightness,
     colorScheme: scheme,
     textTheme: textTheme,
     scaffoldBackgroundColor: palette.surface,
-    // Set once here so every Text inherits it; the tokens in design.dart
-    // deliberately leave fontFamily unset and merge over this.
     fontFamily: 'Manrope',
   );
 
-  // Component themes are derived with copyWith rather than by naming each
-  // theme-data class, so this file does not have to track Flutter's renaming
-  // of the older ones (CardTheme, DialogTheme and friends).
   return base.copyWith(
     extensions: <ThemeExtension<dynamic>>[palette],
 
@@ -87,18 +67,12 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
 
     appBarTheme: base.appBarTheme.copyWith(
-      // Clear at rest, so a screen's backdrop pattern runs up behind the
-      // title instead of stopping at a hard edge under it; solid once
-      // content scrolls underneath, so the title stays readable.
       backgroundColor: WidgetStateColor.resolveWith(
         (states) => states.contains(WidgetState.scrolledUnder)
             ? palette.surface
             : Colors.transparent,
       ),
       foregroundColor: palette.ink,
-      // Set outright: from a clear background the app bar would guess the
-      // status bar sits on something dark and turn its icons white, leaving
-      // the clock invisible on the light ground.
       systemOverlayStyle: palette.isDark
           ? SystemUiOverlayStyle.light.copyWith(
               statusBarColor: Colors.transparent,
@@ -110,12 +84,12 @@ ThemeData buildAppTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: AppText.title.copyWith(
+      titleTextStyle: AppText.headline.copyWith(
         fontFamily: 'Manrope',
         color: palette.ink,
       ),
-      iconTheme: IconThemeData(color: palette.ink, size: 20),
-      actionsIconTheme: IconThemeData(color: palette.ink, size: 20),
+      iconTheme: IconThemeData(color: palette.ink, size: 22),
+      actionsIconTheme: IconThemeData(color: palette.ink, size: 22),
     ),
 
     cardTheme: base.cardTheme.copyWith(
@@ -133,11 +107,10 @@ ThemeData buildAppTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.card),
+        borderRadius: BorderRadius.circular(Radii.hero),
       ),
-      titleTextStyle: AppText.title.copyWith(
+      titleTextStyle: AppText.headline.copyWith(
         fontFamily: 'Manrope',
-        fontSize: 19,
         color: palette.ink,
       ),
       contentTextStyle: AppText.body.copyWith(
@@ -146,25 +119,20 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
     ),
 
-    // Soft white fields with a light rim, like the cards, rather than a
-    // grey outline; the accent ring only while typing. Rounder than a chip
-    // so they sit with the pill buttons under them.
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
       filled: true,
-      fillColor: palette.glass,
+      fillColor: palette.card,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: Insets.lg,
-        vertical: 18,
+        vertical: 14,
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_field),
-        borderSide: BorderSide(color: palette.glassEdge),
+        borderSide: BorderSide(color: palette.divider),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_field),
-        borderSide: BorderSide(
-          color: palette.isDark ? palette.divider : palette.glassEdge,
-        ),
+        borderSide: BorderSide(color: palette.divider),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_field),
@@ -187,7 +155,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     listTileTheme: ListTileThemeData(
       iconColor: palette.inkMuted,
       textColor: palette.ink,
-      titleTextStyle: AppText.title.copyWith(
+      titleTextStyle: AppText.bodyStrong.copyWith(
         fontFamily: 'Manrope',
         color: palette.ink,
       ),
@@ -200,7 +168,7 @@ ThemeData buildAppTheme(Brightness brightness) {
         vertical: Insets.xs,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.chip),
+        borderRadius: BorderRadius.circular(Radii.md),
       ),
     ),
 
@@ -211,8 +179,8 @@ ThemeData buildAppTheme(Brightness brightness) {
             : Colors.transparent,
       ),
       checkColor: WidgetStateProperty.all(palette.onAccent),
-      side: BorderSide(color: palette.ink.withValues(alpha: 0.28), width: 2),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      side: BorderSide(color: palette.inkFaint, width: 2),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       visualDensity: VisualDensity.compact,
     ),
 
@@ -222,15 +190,15 @@ ThemeData buildAppTheme(Brightness brightness) {
       space: 1,
     ),
 
-    iconTheme: IconThemeData(color: palette.inkMuted, size: 20),
+    iconTheme: IconThemeData(color: palette.inkMuted, size: 22),
 
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: palette.accent,
         foregroundColor: palette.onAccent,
-        minimumSize: const Size(0, 48),
+        minimumSize: const Size(0, 52),
         padding: const EdgeInsets.symmetric(horizontal: Insets.xl),
-        textStyle: AppText.body.copyWith(
+        textStyle: AppText.bodyStrong.copyWith(
           fontFamily: 'Manrope',
           fontWeight: FontWeight.w600,
         ),
@@ -244,7 +212,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       style: TextButton.styleFrom(
         foregroundColor: palette.accent,
         minimumSize: const Size(0, 44),
-        textStyle: AppText.body.copyWith(
+        textStyle: AppText.label.copyWith(
           fontFamily: 'Manrope',
           fontWeight: FontWeight.w600,
         ),
@@ -257,9 +225,9 @@ ThemeData buildAppTheme(Brightness brightness) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: palette.ink,
-        minimumSize: const Size(0, 48),
+        minimumSize: const Size(0, 52),
         side: BorderSide(color: palette.divider),
-        textStyle: AppText.body.copyWith(
+        textStyle: AppText.bodyStrong.copyWith(
           fontFamily: 'Manrope',
           fontWeight: FontWeight.w600,
         ),
@@ -272,8 +240,6 @@ ThemeData buildAppTheme(Brightness brightness) {
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: palette.inkMuted,
-        // 48dp keeps every icon button hittable one-handed, which the 14px
-        // icons dotted around the app were not.
         minimumSize: const Size(48, 48),
       ),
     ),
@@ -285,27 +251,27 @@ ThemeData buildAppTheme(Brightness brightness) {
       focusElevation: 2,
       hoverElevation: 3,
       highlightElevation: 1,
-      extendedTextStyle: AppText.body.copyWith(
+      extendedTextStyle: AppText.bodyStrong.copyWith(
         fontFamily: 'Manrope',
         fontWeight: FontWeight.w600,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(Radii.pill),
       ),
     ),
 
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: palette.isDark ? palette.sunken : palette.ink,
-      contentTextStyle: AppText.body.copyWith(
+      contentTextStyle: AppText.label.copyWith(
         fontFamily: 'Manrope',
         color: palette.isDark ? palette.ink : palette.card,
       ),
-      actionTextColor: palette.accent,
+      actionTextColor: palette.isDark ? palette.accent : const Color(0xFF7FE0B1),
       elevation: 0,
       insetPadding: const EdgeInsets.all(Insets.lg),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.chip),
+        borderRadius: BorderRadius.circular(Radii.md),
       ),
     ),
 
@@ -316,7 +282,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       modalElevation: 0,
       dragHandleColor: palette.inkFaint,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.hero)),
       ),
     ),
 
@@ -329,7 +295,7 @@ ThemeData buildAppTheme(Brightness brightness) {
         color: palette.ink,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.chip),
+        borderRadius: BorderRadius.circular(Radii.card),
       ),
     ),
 
