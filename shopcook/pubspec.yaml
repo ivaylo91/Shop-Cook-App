@@ -42,6 +42,11 @@ dependencies:
   timezone: ^0.11.1
   image_picker: ^1.2.3
 
+# AGP 9 / Flutter 3.50 drops proguard-android.txt; 6.2.0-beta.3 switches
+# flutter_inappwebview_android to proguard-android-optimize.txt and Java 17.
+dependency_overrides:
+  flutter_inappwebview: ^6.2.0-beta.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

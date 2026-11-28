@@ -191,7 +191,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSettings.
   ///
   /// In en, this message translates to:
-  /// **'Settings'**
+  /// **'Profile'**
   String get navSettings;
 
   /// No description provided for @listsLoadError.
