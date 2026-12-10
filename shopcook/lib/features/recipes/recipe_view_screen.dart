@@ -20,13 +20,15 @@ import '../cooking/scale_ingredients.dart';
 import '../home_widget/home_widget_sync.dart';
 import '../pantry/pantry_match.dart';
 import '../pantry/pantry_screen.dart' show pantryProvider;
+import 'recipe_thumbnail.dart';
 import 'ingredient_parser.dart';
 
-/// Native Recipe Detail screen matching Figma Screen 04 (`04 · Рецепта (детайл)`):
-/// Full-bleed hero image with floating back/heart/share & watch-video pill,
-/// overlapping rounded content sheet, stats row, Ingredients / Preparation
-/// segmented control, live servings scaler, smart ingredient statuses (already
-/// in list / selected to add / have at home), and sticky bottom CTA bar.
+/// A saved recipe: its picture on the saffron band, the title, and its
+/// ingredients as a list to tick off against what is already at home — the
+/// same page language as a meal.
+///
+/// What is left unticked goes on the active list from the bar at the bottom.
+/// An ingredient already on that list says so and cannot be added twice.
 class RecipeViewScreen extends ConsumerStatefulWidget {
   final Recipe recipe;
 
@@ -39,7 +41,6 @@ class RecipeViewScreen extends ConsumerStatefulWidget {
 class _RecipeViewScreenState extends ConsumerState<RecipeViewScreen> {
   int _tab = 0; // 0 = Ingredients, 1 = Steps
   double _factor = 1.0;
-  bool _favourite = false;
   bool _adding = false;
 
   /// Manual overrides by ingredient index (true = include in list, false = have at home).
@@ -99,87 +100,116 @@ class _RecipeViewScreenState extends ConsumerState<RecipeViewScreen> {
 
     final steps = loaded?.steps ?? const <String>[];
     final title = _displayTitle(loaded);
-    final sourceHost = _sourceLabel(l10n, widget.recipe);
+    final minutes = loaded?.minutes ?? 0;
+    final servings = loaded?.servings ?? '';
 
-    return Scaffold(
-      backgroundColor: palette.surface,
-      body: Stack(
-        children: [
-          CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: _HeroHeader(
-                  recipe: widget.recipe,
-                  favourite: _favourite,
-                  onBack: () => Navigator.maybePop(context),
-                  onToggleFavourite: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _favourite = !_favourite);
-                  },
-                  onShare: () => SharePlus.instance.share(
-                    ShareParams(text: '$title\n${widget.recipe.sourceUrl}'),
+    return Backdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  _Hero(
+                    recipe: widget.recipe,
+                    onOpenSource: () => _openSourceViewer(context),
+                    onShare: () => SharePlus.instance.share(
+                      ShareParams(text: '$title\n${widget.recipe.sourceUrl}'),
+                    ),
                   ),
-                  onOpenSource: () => _openSourceViewer(context),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Transform.translate(
-                  offset: const Offset(0, -28),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: palette.surface,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(Radii.sheet),
-                      ),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(
-                      Insets.lg,
-                      Insets.xl,
-                      Insets.lg,
-                      120,
-                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        Text(
+                          title,
+                          style: AppText.displayMedium.copyWith(
+                            color: palette.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 4,
+                          children: [
+                            if (minutes > 0)
+                              _Fact(
+                                icon: AppGlyph.clock,
+                                label: l10n.cookModeMinutes(minutes),
+                              ),
+                            if (servings.isNotEmpty)
+                              _Fact(
+                                icon: AppGlyph.users,
+                                label: l10n.cookModeServings(servings),
+                              ),
+                            _Fact(
+                              icon: isVideo ? AppGlyph.play : AppGlyph.link,
+                              label: _sourceLabel(l10n, widget.recipe),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         Row(
                           children: [
-                            Icon(
-                              isVideo
-                                  ? Icons.play_arrow_outlined
-                                  : Icons.language_rounded,
-                              size: 14,
-                              color: palette.tomato,
-                            ),
-                            const SizedBox(width: 6),
                             Expanded(
-                              child: Text(
-                                sourceHost,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.caption.copyWith(
-                                  color: palette.inkMuted,
+                              child: FilledButton.tonalIcon(
+                                onPressed: () =>
+                                    context.push('/cook', extra: widget.recipe),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(56),
+                                  backgroundColor: palette.accentSoft,
+                                  foregroundColor: palette.onAccentSoft,
                                 ),
+                                icon: AppIcon(
+                                  AppGlyph.flame,
+                                  color: palette.onAccentSoft,
+                                ),
+                                label: Text(
+                                  l10n.cookModeStartCooking,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            OutlinedButton(
+                              onPressed: () => _openSourceViewer(context),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 56),
+                              ),
+                              child: Text(
+                                isVideo
+                                    ? l10n.recipeSourceVideo
+                                    : l10n.mealRecipe,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          title,
-                          style: AppText.titleLarge.copyWith(color: palette.ink),
-                        ),
-                        const SizedBox(height: Insets.lg2),
-                        _StatsRow(loaded: loaded),
-                        const SizedBox(height: Insets.lg2),
-                        _SegmentedTabs(
-                          selectedIndex: _tab,
-                          ingredientsLabel: l10n.recipeTabIngredients(
-                            rawIngredients.length,
+                        const SizedBox(height: 24),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          child: Row(
+                            children: [
+                              SelectionPill(
+                                label: l10n.recipeTabIngredients(
+                                  rawIngredients.length,
+                                ),
+                                selected: _tab == 0,
+                                onTap: () => setState(() => _tab = 0),
+                              ),
+                              const SizedBox(width: Insets.sm),
+                              SelectionPill(
+                                label: l10n.recipeTabSteps(steps.length),
+                                selected: _tab == 1,
+                                onTap: () => setState(() => _tab = 1),
+                              ),
+                            ],
                           ),
-                          stepsLabel: l10n.recipeTabSteps(steps.length),
-                          onChanged: (idx) => setState(() => _tab = idx),
                         ),
-                        const SizedBox(height: Insets.lg2),
+                        const SizedBox(height: 20),
                         detailsAsync.when(
                           loading: () => const SkeletonRows(count: 4),
                           error: (_, __) => InlineNote(
@@ -189,30 +219,13 @@ class _RecipeViewScreenState extends ConsumerState<RecipeViewScreen> {
                             if (_tab == 1) {
                               return _StepsSection(
                                 steps: steps,
-                                onStartCookMode: () => context.push(
-                                  '/cook',
-                                  extra: widget.recipe,
-                                ),
                                 onOpenSource: () => _openSourceViewer(context),
                               );
                             }
                             if (!recipeData.hasIngredients) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  InlineNote(
-                                    message: l10n.cookModeUnavailableMessage,
-                                  ),
-                                  const SizedBox(height: Insets.md),
-                                  OutlinedButton.icon(
-                                    onPressed: () => _openSourceViewer(context),
-                                    icon: const Icon(
-                                      Icons.open_in_new_rounded,
-                                      size: 18,
-                                    ),
-                                    label: Text(l10n.recipeOpenSource),
-                                  ),
-                                ],
+                              return _OpenSourceNote(
+                                message: l10n.cookModeUnavailableMessage,
+                                onOpenSource: () => _openSourceViewer(context),
                               );
                             }
                             return Column(
@@ -224,44 +237,29 @@ class _RecipeViewScreenState extends ConsumerState<RecipeViewScreen> {
                                   multiples: _multiples,
                                   onChanged: (f) => setState(() => _factor = f),
                                 ),
-                                const SizedBox(height: Insets.lg2),
-                                AppCard(
-                                  padding: EdgeInsets.zero,
-                                  child: Column(
-                                    children: [
-                                      for (
-                                        var i = 0;
-                                        i < parsedIngredients.length;
-                                        i++
-                                      ) ...[
-                                        if (i > 0)
-                                          Divider(
-                                            height: 1,
-                                            thickness: 1,
-                                            indent: 56,
-                                            color: palette.divider,
-                                          ),
-                                        _IngredientRow(
-                                          parsed: parsedIngredients[i],
-                                          state: states[i],
-                                          activeListName: activeList?.name,
-                                          onTap:
-                                              states[i] ==
-                                                  _IngredientState.inList
-                                              ? null
-                                              : () {
-                                                  HapticFeedback.selectionClick();
-                                                  setState(() {
-                                                    _overrides[i] =
-                                                        states[i] !=
-                                                        _IngredientState
-                                                            .selected;
-                                                  });
-                                                },
-                                        ),
-                                      ],
-                                    ],
+                                const SizedBox(height: 20),
+                                Text(
+                                  l10n.mealTickWhatYouHave,
+                                  style: AppText.caption.copyWith(
+                                    color: palette.inkFaint,
                                   ),
+                                ),
+                                const SizedBox(height: 12),
+                                AppCardList(
+                                  showDividers: false,
+                                  children: [
+                                    for (
+                                      var i = 0;
+                                      i < parsedIngredients.length;
+                                      i++
+                                    )
+                                      _ingredientRow(
+                                        i,
+                                        parsedIngredients[i],
+                                        states[i],
+                                        activeList?.name,
+                                      ),
+                                  ],
                                 ),
                               ],
                             );
@@ -270,30 +268,52 @@ class _RecipeViewScreenState extends ConsumerState<RecipeViewScreen> {
                       ],
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _StickyBottomBar(
+            ),
+            _BottomBar(
               selectedCount: selectedIndices.length,
-              totalCount: parsedIngredients.length,
+              hasIngredients: parsedIngredients.isNotEmpty,
               adding: _adding,
               onPlan: () => _addToMeal(context),
               onAddToList: selectedIndices.isEmpty
                   ? null
-                  : () => _addSelectedToList(
-                      context,
-                      [for (final i in selectedIndices) parsedIngredients[i]],
-                      activeList,
-                    ),
+                  : () => _addSelectedToList(context, [
+                      for (final i in selectedIndices) parsedIngredients[i],
+                    ], activeList),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+
+  /// A ticked row is one already at home; an unticked one goes on the list.
+  /// One that is on the list already has nothing to decide.
+  Widget _ingredientRow(
+    int index,
+    ParsedIngredient parsed,
+    _IngredientState state,
+    String? listName,
+  ) {
+    final l10n = context.l10n;
+    final amount = '${parsed.quantity} ${parsed.unit}'.trim();
+
+    if (state == _IngredientState.inList) {
+      return _InListRow(
+        name: parsed.name,
+        amount: amount,
+        detail: listName == null ? null : l10n.recipeAlreadyInList(listName),
+      );
+    }
+
+    final atHome = state == _IngredientState.atHome;
+    return ProductRow(
+      name: parsed.name,
+      amount: amount,
+      details: atHome ? l10n.recipeHaveAtHome : null,
+      checked: atHome,
+      onToggle: (ticked) => setState(() => _overrides[index] = !ticked),
     );
   }
 
@@ -412,21 +432,18 @@ class _RecipeViewScreenState extends ConsumerState<RecipeViewScreen> {
 
 enum _IngredientState { inList, selected, atHome }
 
-class _HeroHeader extends StatelessWidget {
+/// The saffron band with the recipe's picture framed in it, as on a meal.
+/// Tapping the picture opens the recipe where it came from; a video says so
+/// with a play mark.
+class _Hero extends StatelessWidget {
   final Recipe recipe;
-  final bool favourite;
-  final VoidCallback onBack;
-  final VoidCallback onToggleFavourite;
-  final VoidCallback onShare;
   final VoidCallback onOpenSource;
+  final VoidCallback onShare;
 
-  const _HeroHeader({
+  const _Hero({
     required this.recipe,
-    required this.favourite,
-    required this.onBack,
-    required this.onToggleFavourite,
-    required this.onShare,
     required this.onOpenSource,
+    required this.onShare,
   });
 
   @override
@@ -434,294 +451,138 @@ class _HeroHeader extends StatelessWidget {
     final palette = context.palette;
     final l10n = context.l10n;
     final isVideo = recipe.sourceType == RecipeSourceType.video;
-    final hasPhoto = recipe.thumbnailUrl.isNotEmpty;
 
-    final fallback = Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment(-0.7, -1),
-          end: Alignment(0.7, 1),
-          colors: [Color(0xFFF2A86B), Color(0xFFB24D33)],
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Icon(
-        Icons.restaurant_rounded,
-        size: 96,
-        color: Colors.white.withValues(alpha: 0.35),
-      ),
-    );
-
-    return SizedBox(
-      height: 280,
-      width: double.infinity,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (hasPhoto)
-            Image.network(
-              recipe.thumbnailUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => fallback,
-            )
-          else
-            fallback,
-          // Top readability scrim
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 110,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.32),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // Top floating circular actions
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Insets.lg,
-                  Insets.sm,
-                  Insets.lg,
-                  0,
-                ),
-                child: Row(
-                  children: [
-                    RoundIconButton(
-                      materialIcon: Icons.arrow_back_rounded,
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).backButtonTooltip,
-                      backgroundColor: palette.card,
-                      foregroundColor: palette.ink,
-                      borderColor: Colors.transparent,
-                      onPressed: onBack,
-                    ),
-                    const Spacer(),
-                    RoundIconButton(
-                      materialIcon: favourite
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      tooltip: l10n.navRecipes,
-                      backgroundColor: palette.card,
-                      foregroundColor: favourite ? palette.tomato : palette.ink,
-                      borderColor: Colors.transparent,
-                      onPressed: onToggleFavourite,
-                    ),
-                    const SizedBox(width: Insets.sm),
-                    RoundIconButton(
-                      materialIcon: Icons.share_outlined,
-                      tooltip: l10n.recipeShareTooltip,
-                      backgroundColor: palette.card,
-                      foregroundColor: palette.ink,
-                      borderColor: Colors.transparent,
-                      onPressed: onShare,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // Watch video / Open source pill
-          Positioned(
-            left: Insets.lg,
-            bottom: 44,
-            child: Material(
-              color: Colors.black.withValues(alpha: 0.48),
-              borderRadius: BorderRadius.circular(Radii.pill),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(Radii.pill),
-                onTap: onOpenSource,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isVideo
-                            ? Icons.play_arrow_outlined
-                            : Icons.language_rounded,
-                        size: 16,
-                        color: Colors.white,
+    return ColoredBox(
+      color: palette.saffronSoft,
+      child: SafeArea(
+        bottom: false,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SizedBox(
+                height: 226,
+                width: double.infinity,
+                child: Center(
+                  child: Semantics(
+                    button: true,
+                    label: isVideo
+                        ? l10n.recipeWatchVideo
+                        : l10n.recipeOpenSource,
+                    child: GestureDetector(
+                      onTap: onOpenSource,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          RecipeThumbnail(
+                            url: recipe.thumbnailUrl,
+                            isVideo: isVideo,
+                            width: 250,
+                            height: 188,
+                            radius: Radii.card,
+                            fallbackArt: Art.cooking,
+                            fallbackColor: palette.saffronSoft,
+                          ),
+                          if (isVideo)
+                            Container(
+                              width: 52,
+                              height: 52,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: palette.card,
+                                shape: BoxShape.circle,
+                                boxShadow: palette.shadow(palette.ink),
+                              ),
+                              child: AppIcon(AppGlyph.play, color: palette.ink),
+                            ),
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isVideo ? l10n.recipeWatchVideo : l10n.recipeOpenSource,
-                        style: AppText.caption.copyWith(color: Colors.white),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                height: 18,
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(Radii.hero),
+                  ),
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              start: 16,
+              top: 8,
+              child: RoundIconButton(
+                glyph: AppGlyph.back,
+                size: 48,
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => Navigator.maybePop(context),
+              ),
+            ),
+            PositionedDirectional(
+              end: 16,
+              top: 8,
+              child: Material(
+                shape: const CircleBorder(),
+                color: palette.card,
+                child: PopupMenuButton<String>(
+                  icon: AppIcon(AppGlyph.more, color: palette.ink),
+                  onSelected: (action) =>
+                      action == 'share' ? onShare() : onOpenSource(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'share',
+                      child: Text(l10n.recipeShareTooltip),
+                    ),
+                    PopupMenuItem(
+                      value: 'source',
+                      child: Text(
+                        isVideo ? l10n.recipeWatchVideo : l10n.recipeOpenSource,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _StatsRow extends StatelessWidget {
-  final RecipeImport? loaded;
+class _Fact extends StatelessWidget {
+  final AppGlyph icon;
+  final String label;
 
-  const _StatsRow({required this.loaded});
+  const _Fact({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final minutes = loaded?.minutes ?? 0;
-    final servings = loaded == null ? null : baseServings(loaded!.servings);
-    final stepsCount = loaded?.steps.length ?? 0;
-
+    final color = context.palette.inkMuted;
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(
-          child: _StatCard(
-            icon: Icons.schedule_rounded,
-            value: minutes > 0 ? l10n.cookModeMinutes(minutes) : '—',
-            label: l10n.recipeStatTime,
-          ),
-        ),
-        const SizedBox(width: Insets.sm),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.local_fire_department_outlined,
-            value: servings != null ? '$servings' : '—',
-            label: l10n.recipeStatServings,
-          ),
-        ),
-        const SizedBox(width: Insets.sm),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.restaurant_rounded,
-            value: stepsCount > 0 ? '$stepsCount' : '—',
-            label: l10n.recipeStatSteps,
+        // A fixed box: the icon files are not drawn to one size, and the
+        // facts should read as one row.
+        SizedBox.square(dimension: 16, child: AppIcon(icon, color: color)),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            label,
+            style: AppText.caption.copyWith(color: color),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final String label;
-
-  const _StatCard({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Insets.sm,
-        vertical: Insets.md,
-      ),
-      decoration: BoxDecoration(
-        color: palette.card,
-        borderRadius: BorderRadius.circular(Radii.md),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 20, color: palette.tomato),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.bodyStrong.copyWith(color: palette.ink),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.caption.copyWith(color: palette.inkMuted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SegmentedTabs extends StatelessWidget {
-  final int selectedIndex;
-  final String ingredientsLabel;
-  final String stepsLabel;
-  final ValueChanged<int> onChanged;
-
-  const _SegmentedTabs({
-    required this.selectedIndex,
-    required this.ingredientsLabel,
-    required this.stepsLabel,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-
-    Widget segment(int index, String label) {
-      final active = selectedIndex == index;
-      return Expanded(
-        child: GestureDetector(
-          onTap: () => onChanged(index),
-          child: AnimatedContainer(
-            duration: context.reduceMotion ? Duration.zero : Motion.fast,
-            curve: Motion.enter,
-            height: 40,
-            decoration: BoxDecoration(
-              color: active ? palette.card : Colors.transparent,
-              borderRadius: BorderRadius.circular(Radii.pill),
-              boxShadow: active ? palette.cardShadow : null,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.label.copyWith(
-                color: active ? palette.ink : palette.inkMuted,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(Insets.xs),
-      decoration: BoxDecoration(
-        color: palette.sunken,
-        borderRadius: BorderRadius.circular(Radii.pill),
-      ),
-      child: Row(
-        children: [
-          segment(0, ingredientsLabel),
-          const SizedBox(width: Insets.xs),
-          segment(1, stepsLabel),
-        ],
-      ),
     );
   }
 }
@@ -770,11 +631,11 @@ class _ServingsStepper extends StatelessWidget {
             children: [
               Text(
                 l10n.recipeServingsTitle,
-                style: AppText.bodyStrong.copyWith(color: palette.ink),
+                style: AppText.title.copyWith(color: palette.ink),
               ),
               Text(
                 l10n.recipeServingsHint,
-                style: AppText.caption.copyWith(color: palette.inkMuted),
+                style: AppText.caption.copyWith(color: palette.inkFaint),
               ),
             ],
           ),
@@ -790,28 +651,19 @@ class _ServingsStepper extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _StepperCircle(
-                icon: Icons.remove_rounded,
-                backgroundColor: palette.sunken,
-                foregroundColor: less == null ? palette.inkFaint : palette.ink,
-                onTap: less,
-              ),
+              _StepperButton(icon: FontAwesomeIcons.minus, onTap: less),
               SizedBox(
-                width: 36,
+                width: 44,
                 child: Text(
                   display,
                   textAlign: TextAlign.center,
-                  style: AppText.headline.copyWith(color: palette.ink),
+                  style: AppText.title.copyWith(
+                    color: palette.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
-              _StepperCircle(
-                icon: Icons.add_rounded,
-                backgroundColor: palette.accentSoft,
-                foregroundColor: more == null
-                    ? palette.inkFaint
-                    : palette.accent,
-                onTap: more,
-              ),
+              _StepperButton(icon: FontAwesomeIcons.plus, onTap: more),
             ],
           ),
         ),
@@ -820,161 +672,125 @@ class _ServingsStepper extends StatelessWidget {
   }
 }
 
-class _StepperCircle extends StatelessWidget {
-  final IconData icon;
-  final Color backgroundColor;
-  final Color foregroundColor;
+class _StepperButton extends StatelessWidget {
+  final FaIconData icon;
   final VoidCallback? onTap;
 
-  const _StepperCircle({
-    required this.icon,
-    required this.backgroundColor,
-    required this.foregroundColor,
-    required this.onTap,
-  });
+  const _StepperButton({required this.icon, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final enabled = onTap != null;
     return Material(
-      color: backgroundColor,
+      color: enabled ? palette.accentSoft : palette.sunken,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onTap,
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap!();
+              },
         child: SizedBox(
           width: 40,
           height: 40,
-          child: Center(child: Icon(icon, size: 20, color: foregroundColor)),
+          child: Center(
+            child: FaIcon(
+              icon,
+              size: 14,
+              color: enabled ? palette.onAccentSoft : palette.inkFaint,
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _IngredientRow extends StatelessWidget {
-  final ParsedIngredient parsed;
-  final _IngredientState state;
-  final String? activeListName;
-  final VoidCallback? onTap;
+/// An ingredient already waiting on the active list: the same shape as a
+/// [ProductRow], with a basket in place of the tick, since there is nothing
+/// to decide about it.
+class _InListRow extends StatelessWidget {
+  final String name;
+  final String amount;
+  final String? detail;
 
-  const _IngredientRow({
-    required this.parsed,
-    required this.state,
-    required this.activeListName,
-    required this.onTap,
+  const _InListRow({
+    required this.name,
+    required this.amount,
+    required this.detail,
   });
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final l10n = context.l10n;
-    final amount = '${parsed.quantity} ${parsed.unit}'.trim();
-
-    final Widget indicator = switch (state) {
-      _IngredientState.inList => Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: palette.accentSoft,
-          borderRadius: BorderRadius.circular(Radii.sm),
-        ),
-        child: Icon(
-          Icons.shopping_cart_outlined,
-          size: 16,
-          color: palette.accent,
-        ),
-      ),
-      _IngredientState.selected => Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: palette.accent,
-          borderRadius: BorderRadius.circular(Radii.sm),
-        ),
-        child: Icon(Icons.check_rounded, size: 16, color: palette.onAccent),
-      ),
-      _IngredientState.atHome => Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Radii.sm),
-          border: Border.all(color: palette.inkFaint, width: 2),
-        ),
-      ),
-    };
-
-    final String? subtitle = switch (state) {
-      _IngredientState.inList when activeListName != null =>
-        l10n.recipeAlreadyInList(activeListName!),
-      _IngredientState.atHome => l10n.recipeHaveAtHome,
-      _ => null,
-    };
-
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 60),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Insets.lg,
-            vertical: Insets.md,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Container(
+                width: 28,
+                height: 28,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: palette.accentSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: AppIcon(AppGlyph.cart, color: palette.onAccentSoft),
+              ),
+            ),
           ),
-          child: Row(
-            children: [
-              indicator,
-              const SizedBox(width: Insets.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      parsed.name,
-                      style: AppText.bodyStrong.copyWith(
-                        color: state == _IngredientState.atHome
-                            ? palette.inkMuted
-                            : palette.ink,
-                      ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: AppText.bodyLarge.copyWith(color: palette.ink),
+                ),
+                if (detail != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    detail!,
+                    style: AppText.caption.copyWith(
+                      color: palette.onAccentSoft,
                     ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle,
-                        style: AppText.caption.copyWith(
-                          color: state == _IngredientState.inList
-                              ? palette.accent
-                              : palette.inkFaint,
-                        ),
-                      ),
-                  ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (amount.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8, end: 2),
+              child: Text(
+                amount,
+                style: AppText.caption.copyWith(
+                  color: palette.inkMuted,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              if (amount.isNotEmpty) ...[
-                const SizedBox(width: Insets.md),
-                Text(
-                  amount,
-                  style: AppText.label.copyWith(color: palette.inkMuted),
-                ),
-              ],
-            ],
-          ),
-        ),
+            ),
+          const SizedBox(width: Insets.sm),
+        ],
       ),
     );
   }
 }
 
+/// Steps as one card, numbered in the heading face like a written recipe.
 class _StepsSection extends StatelessWidget {
   final List<String> steps;
-  final VoidCallback onStartCookMode;
   final VoidCallback onOpenSource;
 
-  const _StepsSection({
-    required this.steps,
-    required this.onStartCookMode,
-    required this.onOpenSource,
-  });
+  const _StepsSection({required this.steps, required this.onOpenSource});
 
   @override
   Widget build(BuildContext context) {
@@ -982,47 +798,32 @@ class _StepsSection extends StatelessWidget {
     final l10n = context.l10n;
 
     if (steps.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InlineNote(message: l10n.recipeStepsEmpty),
-          const SizedBox(height: Insets.md),
-          OutlinedButton.icon(
-            onPressed: onOpenSource,
-            icon: const Icon(Icons.open_in_new_rounded, size: 18),
-            label: Text(l10n.recipeOpenSource),
-          ),
-        ],
+      return _OpenSourceNote(
+        message: l10n.recipeStepsEmpty,
+        onOpenSource: onOpenSource,
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AppCardList(
+      dividerIndent: 56,
       children: [
-        for (var i = 0; i < steps.length; i++) ...[
-          if (i > 0) const SizedBox(height: Insets.md),
-          AppCard(
-            padding: const EdgeInsets.all(Insets.lg),
+        for (var i = 0; i < steps.length; i++)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 20, 16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
+                SizedBox(
                   width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: palette.accentSoft,
-                    shape: BoxShape.circle,
-                  ),
                   child: Text(
                     '${i + 1}',
-                    style: AppText.label.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: palette.accentPressed,
+                    style: AppText.displaySmall.copyWith(
+                      color: palette.accent,
+                      height: 1.1,
                     ),
                   ),
                 ),
-                const SizedBox(width: Insets.md),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     steps[i],
@@ -1032,28 +833,45 @@ class _StepsSection extends StatelessWidget {
               ],
             ),
           ),
-        ],
-        const SizedBox(height: Insets.lg),
+      ],
+    );
+  }
+}
+
+/// Nothing to show here: say so, and point to where the recipe came from.
+class _OpenSourceNote extends StatelessWidget {
+  final String message;
+  final VoidCallback onOpenSource;
+
+  const _OpenSourceNote({required this.message, required this.onOpenSource});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InlineNote(message: message),
+        const SizedBox(height: Insets.md),
         OutlinedButton.icon(
-          onPressed: onStartCookMode,
-          icon: const FaIcon(FontAwesomeIcons.kitchenSet, size: 15),
-          label: Text(l10n.cookModeStartCooking),
+          onPressed: onOpenSource,
+          icon: AppIcon(AppGlyph.link, color: context.palette.ink),
+          label: Text(context.l10n.recipeOpenSource),
         ),
       ],
     );
   }
 }
 
-class _StickyBottomBar extends StatelessWidget {
+class _BottomBar extends StatelessWidget {
   final int selectedCount;
-  final int totalCount;
+  final bool hasIngredients;
   final bool adding;
   final VoidCallback onPlan;
   final VoidCallback? onAddToList;
 
-  const _StickyBottomBar({
+  const _BottomBar({
     required this.selectedCount,
-    required this.totalCount,
+    required this.hasIngredients,
     required this.adding,
     required this.onPlan,
     required this.onAddToList,
@@ -1067,59 +885,71 @@ class _StickyBottomBar extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: palette.card,
-        boxShadow: palette.cardShadow,
+        color: palette.surface,
+        border: Border(top: BorderSide(color: palette.divider)),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          Insets.lg,
-          14,
-          Insets.lg,
-          bottom > 0 ? bottom + Insets.sm : 18,
+          20,
+          12,
+          20,
+          bottom > 0 ? bottom + Insets.sm : 16,
         ),
-        child: Row(
-          children: [
-            RoundIconButton(
-              size: 52,
-              materialIcon: Icons.calendar_today_outlined,
-              tooltip: l10n.libraryAddToPlan,
-              onPressed: onPlan,
-            ),
-            const SizedBox(width: Insets.md),
-            Expanded(
-              child: PressScale(
-                child: FilledButton.icon(
-                  onPressed: adding ? null : onAddToList,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                  icon: adding
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: palette.onAccent,
-                          ),
-                        )
-                      : Icon(
-                          selectedCount > 0
-                              ? Icons.add_rounded
-                              : Icons.check_rounded,
-                          size: 20,
-                        ),
-                  label: Text(
-                    selectedCount > 0
-                        ? l10n.recipeAddItemsToList(selectedCount)
-                        : l10n.recipeAllInList,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+        // With no ingredients read there is nothing to add, so planning is
+        // the one thing left to do here, rather than a disabled button
+        // claiming everything is on the list.
+        child: !hasIngredients
+            ? FilledButton.icon(
+                onPressed: onPlan,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
                 ),
+                icon: AppIcon(AppGlyph.calendar, color: palette.onAccent),
+                label: Text(l10n.libraryAddToPlan),
+              )
+            : Row(
+                children: [
+                  RoundIconButton(
+                    glyph: AppGlyph.calendar,
+                    size: 56,
+                    tooltip: l10n.libraryAddToPlan,
+                    onPressed: onPlan,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: adding ? null : onAddToList,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                      ),
+                      icon: adding
+                          ? SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: palette.inkFaint,
+                              ),
+                            )
+                          : AppIcon(
+                              selectedCount > 0
+                                  ? AppGlyph.plus
+                                  : AppGlyph.check,
+                              color: selectedCount > 0
+                                  ? palette.onAccent
+                                  : palette.inkFaint,
+                            ),
+                      label: Text(
+                        selectedCount > 0
+                            ? l10n.recipeAddItemsToList(selectedCount)
+                            : l10n.recipeAllInList,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -1206,8 +1036,7 @@ class _SourceViewerScreenState extends State<_SourceViewerScreen> {
   }
 }
 
-final _activeListProductsProvider = StreamProvider.family<List<Product>, String>(
-  (ref, listId) {
-    return ref.watch(shoppingListRepositoryProvider).watchAllProducts(listId);
-  },
-);
+final _activeListProductsProvider =
+    StreamProvider.family<List<Product>, String>((ref, listId) {
+      return ref.watch(shoppingListRepositoryProvider).watchAllProducts(listId);
+    });
