@@ -6,6 +6,7 @@
 library;
 
 export 'app_card.dart';
+export 'app_icon.dart';
 export 'app_sheet.dart';
 export 'backdrop.dart';
 export 'illustration.dart';
@@ -18,3 +19,4 @@ export 'skeleton.dart';
 export 'snack.dart';
 export 'states.dart';
 export 'transitions.dart';
+export 'selection_pill.dart';

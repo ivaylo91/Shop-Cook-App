@@ -75,7 +75,7 @@ class _UseByRemindersState extends ConsumerState<UseByReminders> {
 
   void _open(String payload) {
     if (payload != _payload || !mounted) return;
-    GoRouter.of(context).push('/pantry');
+    GoRouter.of(context).go('/pantry');
   }
 
   Future<void> _sync(List<PantryItem> items) async {

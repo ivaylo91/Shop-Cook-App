@@ -18,14 +18,32 @@ import 'week_shop.dart';
 /// existed as a first-class thing with their own ingredients and recipe, so
 /// this is mostly a second view of data that was already there — what it adds
 /// is a reason to open the app on a day you are not in a supermarket.
-class PlanScreen extends ConsumerWidget {
+class PlanScreen extends ConsumerStatefulWidget {
   const PlanScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlanScreen> createState() => _PlanScreenState();
+}
+
+class _PlanScreenState extends ConsumerState<PlanScreen> {
+  int _selectedDay = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = context.palette;
     final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final today = ShoppingListRepository.dayOf(DateTime.now());
+    final dates = List.generate(
+      7,
+      (i) => DateTime(today.year, today.month, today.day + i),
+    );
+    final last = dates.last;
+    final startLabel = DateFormat(
+      today.month == last.month ? 'd' : 'd MMM',
+      locale,
+    ).format(today);
+    final range = '$startLabel – ${DateFormat('d MMMM', locale).format(last)}';
     final plannedAsync = ref.watch(plannedMealsProvider);
     final unplanned = ref.watch(unplannedMealsProvider).valueOrNull ?? const [];
     final cooked = ref.watch(cookedMealsProvider).valueOrNull ?? const [];
@@ -33,19 +51,11 @@ class PlanScreen extends ConsumerWidget {
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          title: Text(l10n.navPlan),
-          actions: [
-            // Only once there is something planned to shop for.
-            if (plannedAsync.valueOrNull?.any((m) => m.cookedAt == null) ??
-                false)
-              TextButton.icon(
-                onPressed: () => shopForTheWeek(context, ref),
-                icon: const FaIcon(FontAwesomeIcons.cartPlus, size: 14),
-                label: Text(l10n.planShopWeekShort),
-              ),
-            const SizedBox(width: Insets.sm),
-          ],
+        appBar: _WeekHeader(
+          range: range,
+          canShop:
+              plannedAsync.valueOrNull?.any((m) => m.cookedAt == null) ?? false,
+          onShop: () => shopForTheWeek(context, ref),
         ),
         body: plannedAsync.when(
           loading: () => const Padding(
@@ -63,77 +73,208 @@ class PlanScreen extends ConsumerWidget {
               byDay.putIfAbsent(day, () => []).add(meal);
             }
 
-            if (planned.isEmpty && unplanned.isEmpty && cooked.isEmpty) {
-              return EmptyState(
-                art: Art.cooking,
-                icon: FontAwesomeIcons.calendarDays,
-                title: l10n.planEmptyTitle,
-                message: l10n.planEmptyMessage,
-                actionLabel: l10n.planEmptyAction,
-                actionIcon: FontAwesomeIcons.rectangleList,
-                onAction: () => context.go('/lists'),
-              );
-            }
-
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(
-                Insets.lg,
-                Insets.lg,
-                Insets.lg,
-                Insets.xxl,
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      for (final (i, date) in dates.indexed) ...[
+                        if (i > 0) const SizedBox(width: 5),
+                        Expanded(
+                          child: _DayButton(
+                            day: date,
+                            locale: locale,
+                            selected: i == _selectedDay,
+                            hasMeal: byDay.containsKey(date),
+                            onTap: () {
+                              setState(() => _selectedDay = i);
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  for (final (i, date) in dates.indexed)
+                    if (i == _selectedDay || byDay.containsKey(date))
+                      _DaySection(
+                        day: date,
+                        isToday: i == 0,
+                        meals: byDay[date] ?? const [],
+                        hasIdeas: unplanned.isNotEmpty,
+                      ),
+                  if (unplanned.isNotEmpty) ...[
+                    const SizedBox(height: Insets.xl),
+                    SectionLabel(
+                      icon: FontAwesomeIcons.lightbulb,
+                      label: l10n.planUnplanned,
+                      count: unplanned.length,
+                      color: palette.inkMuted,
+                    ),
+                    const SizedBox(height: Insets.md),
+                    AppCardList(
+                      tint: palette.inkMuted,
+                      dividerIndent: Insets.lg,
+                      children: [
+                        for (final meal in unplanned)
+                          _MealRow(meal: meal, showDay: false),
+                      ],
+                    ),
+                  ],
+                  if (cooked.isNotEmpty) ...[
+                    const SizedBox(height: Insets.xl),
+                    SectionLabel(
+                      icon: FontAwesomeIcons.circleCheck,
+                      label: l10n.planRecentlyCooked,
+                      color: palette.inkMuted,
+                    ),
+                    const SizedBox(height: Insets.md),
+                    AppCardList(
+                      tint: palette.inkMuted,
+                      dividerIndent: Insets.lg,
+                      children: [
+                        for (final meal in cooked)
+                          _MealRow(meal: meal, showDay: false),
+                      ],
+                    ),
+                  ],
+                ],
               ),
-              children: [
-                for (var offset = 0; offset < 7; offset++)
-                  _DaySection(
-                    day: DateTime(today.year, today.month, today.day + offset),
-                    isToday: offset == 0,
-                    meals:
-                        byDay[DateTime(
-                          today.year,
-                          today.month,
-                          today.day + offset,
-                        )] ??
-                        const [],
-                    hasIdeas: unplanned.isNotEmpty,
-                  ),
-                if (unplanned.isNotEmpty) ...[
-                  const SizedBox(height: Insets.xl),
-                  SectionLabel(
-                    icon: FontAwesomeIcons.lightbulb,
-                    label: l10n.planUnplanned,
-                    count: unplanned.length,
-                    color: palette.inkMuted,
-                  ),
-                  const SizedBox(height: Insets.md),
-                  AppCardList(
-                    tint: palette.inkMuted,
-                    dividerIndent: Insets.lg,
-                    children: [
-                      for (final meal in unplanned)
-                        _MealRow(meal: meal, showDay: false),
-                    ],
-                  ),
-                ],
-                if (cooked.isNotEmpty) ...[
-                  const SizedBox(height: Insets.xl),
-                  SectionLabel(
-                    icon: FontAwesomeIcons.circleCheck,
-                    label: l10n.planRecentlyCooked,
-                    color: palette.inkMuted,
-                  ),
-                  const SizedBox(height: Insets.md),
-                  AppCardList(
-                    tint: palette.inkMuted,
-                    dividerIndent: Insets.lg,
-                    children: [
-                      for (final meal in cooked)
-                        _MealRow(meal: meal, showDay: false),
-                    ],
-                  ),
-                ],
-              ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _WeekHeader extends StatelessWidget implements PreferredSizeWidget {
+  final String range;
+  final bool canShop;
+  final VoidCallback onShop;
+
+  const _WeekHeader({
+    required this.range,
+    required this.canShop,
+    required this.onShop,
+  });
+
+  @override
+  Size get preferredSize => const Size.fromHeight(72);
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    range,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(color: palette.inkFaint),
+                  ),
+                  Text(
+                    context.l10n.planThisWeek,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.displayMedium.copyWith(color: palette.ink),
+                  ),
+                ],
+              ),
+            ),
+            if (canShop)
+              FilledButton.tonalIcon(
+                onPressed: onShop,
+                style: FilledButton.styleFrom(
+                  backgroundColor: palette.accentSoft,
+                  foregroundColor: palette.onAccentSoft,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                icon: AppIcon(AppGlyph.cart, color: palette.onAccentSoft),
+                label: Text(context.l10n.planShopWeekShort),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DayButton extends StatelessWidget {
+  final DateTime day;
+  final String locale;
+  final bool selected;
+  final bool hasMeal;
+  final VoidCallback onTap;
+
+  const _DayButton({
+    required this.day,
+    required this.locale,
+    required this.selected,
+    required this.hasMeal,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Semantics(
+      selected: selected,
+      label: DateFormat('EEEE d MMMM', locale).format(day),
+      excludeSemantics: true,
+      button: true,
+      child: Material(
+        color: selected ? palette.hero : palette.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: selected ? palette.hero : palette.divider),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+            child: Column(
+              children: [
+                Text(
+                  DateFormat('EEE', locale).format(day),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption.copyWith(
+                    color: selected ? palette.onHero : palette.inkFaint,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  DateFormat('d', locale).format(day),
+                  style: AppText.title.copyWith(
+                    color: selected ? palette.onHero : palette.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: hasMeal
+                        ? (selected ? palette.saffron : palette.accent)
+                        : Colors.transparent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const SizedBox.square(dimension: 6),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -162,7 +303,7 @@ class _DaySection extends ConsumerWidget {
     final palette = context.palette;
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final tint = isToday ? palette.accent : palette.inkMuted;
+    final tint = isToday ? palette.accent : palette.ink;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Insets.lg),
@@ -174,20 +315,18 @@ class _DaySection extends ConsumerWidget {
               Text(
                 // Locale-aware: the day names are the most visible thing on
                 // this screen, and DateFormat defaults to en_US otherwise.
-                DateFormat('EEEE', locale).format(day),
+                isToday
+                    ? l10n.planToday
+                    : DateFormat('EEEE', locale).format(day),
                 style: AppText.title.copyWith(color: tint),
               ),
               const SizedBox(width: Insets.sm),
               Text(
-                DateFormat('d MMM', locale).format(day),
+                DateFormat(isToday ? 'EEE d' : 'd MMM', locale).format(day),
                 style: AppText.caption.copyWith(color: palette.inkFaint),
               ),
-              if (isToday) ...[
-                const SizedBox(width: Insets.sm),
-                CountPill(label: l10n.planToday),
-              ],
               const Spacer(),
-              if (hasIdeas)
+              if (hasIdeas && meals.isNotEmpty)
                 IconButton(
                   icon: const FaIcon(FontAwesomeIcons.plus, size: 14),
                   tooltip: l10n.planAddForDay,
@@ -195,16 +334,31 @@ class _DaySection extends ConsumerWidget {
                 ),
             ],
           ),
-          const SizedBox(height: Insets.sm),
+          const SizedBox(height: 16),
           if (meals.isEmpty)
-            Text(
-              l10n.planNothing,
-              style: AppText.caption.copyWith(color: palette.inkFaint),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: hasIdeas
+                    ? () => _assign(context, ref)
+                    : () => context.go('/lists'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: palette.accent,
+                  alignment: AlignmentDirectional.centerStart,
+                  minimumSize: const Size.fromHeight(54),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                icon: AppIcon(AppGlyph.plus, color: palette.accent),
+                label: Text(
+                  hasIdeas ? l10n.planAddForDay : l10n.planEmptyAction,
+                ),
+              ),
             )
           else
             AppCardList(
-              tint: tint,
-              dividerIndent: Insets.lg,
+              showDividers: false,
               children: [
                 for (final meal in meals) _MealRow(meal: meal, showDay: true),
               ],
@@ -260,6 +414,7 @@ class _MealRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
+    final picture = dishArt(meal.name, palette);
     final products =
         ref.watch(mealProductsProvider(meal.id)).valueOrNull ?? const [];
     final checked = products.where((p) => p.isChecked).length;
@@ -273,27 +428,55 @@ class _MealRow extends ConsumerWidget {
         ? l10n.planNoIngredients
         : l10n.planBought(checked, products.length);
 
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: Insets.lg,
-        vertical: Insets.xs,
-      ),
-      leading: FaIcon(
-        cookedAt != null
-            ? FontAwesomeIcons.circleCheck
-            : FontAwesomeIcons.utensils,
-        size: 16,
-        color: cookedAt != null ? palette.accent : palette.inkMuted,
-      ),
-      title: Text(meal.name),
-      subtitle: Text(detail),
-      trailing: IconButton(
-        icon: const FaIcon(FontAwesomeIcons.ellipsisVertical, size: 15),
-        tooltip: l10n.mealActions,
-        onPressed: () => _actions(context, ref),
-      ),
+    return InkWell(
       onTap: () =>
           context.push('/list/${meal.listId}/meal/${meal.id}', extra: meal),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            IllustrationTile(
+              picture.art,
+              size: 56,
+              imageSize: 48,
+              color: picture.tile,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    meal.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.title,
+                  ),
+                  Text(
+                    detail,
+                    style: AppText.caption.copyWith(color: palette.inkFaint),
+                  ),
+                  if (products.isNotEmpty && cookedAt == null) ...[
+                    const SizedBox(height: 5),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 180),
+                      child: AppProgressBar(
+                        done: checked,
+                        total: products.length,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            IconButton(
+              icon: AppIcon(AppGlyph.more, color: palette.inkFaint),
+              tooltip: l10n.mealActions,
+              onPressed: () => _actions(context, ref),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

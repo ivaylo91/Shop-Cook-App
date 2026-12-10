@@ -767,7 +767,7 @@ abstract class AppLocalizations {
   /// No description provided for @progressPickedUp.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} picked up'**
+  /// **'{done} of {total} in the basket'**
   String progressPickedUp(int done, int total);
 
   /// No description provided for @composerAdd.
@@ -1421,7 +1421,7 @@ abstract class AppLocalizations {
   /// No description provided for @introShopBody.
   ///
   /// In en, this message translates to:
-  /// **'Add items in one line — “2 kg potatoes”. In the shop your list is sorted by aisle, so nothing sends you back.'**
+  /// **'Add items the way you say them — “2 kg potatoes”. In the shop your list is sorted by aisle, so nothing sends you back.'**
   String get introShopBody;
 
   /// No description provided for @introCookTitle.
@@ -1535,7 +1535,7 @@ abstract class AppLocalizations {
   /// No description provided for @planShopWeekShort.
   ///
   /// In en, this message translates to:
-  /// **'Shop'**
+  /// **'Shop week'**
   String get planShopWeekShort;
 
   /// No description provided for @planShopWeekPick.
@@ -1991,7 +1991,7 @@ abstract class AppLocalizations {
   /// No description provided for @cookModeNext.
   ///
   /// In en, this message translates to:
-  /// **'Next'**
+  /// **'Next step'**
   String get cookModeNext;
 
   /// No description provided for @cookModeBack.
@@ -2501,13 +2501,13 @@ abstract class AppLocalizations {
   /// No description provided for @libraryImportTitle.
   ///
   /// In en, this message translates to:
-  /// **'Save a recipe from YouTube or a website'**
+  /// **'Save from YouTube or any site'**
   String get libraryImportTitle;
 
   /// No description provided for @libraryImportSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Its ingredients go straight onto your list.'**
+  /// **'Its ingredients go straight onto your list'**
   String get libraryImportSubtitle;
 
   /// No description provided for @libraryPasteLink.
@@ -2567,7 +2567,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealTickWhatYouHave.
   ///
   /// In en, this message translates to:
-  /// **'Tick what you have'**
+  /// **'Tick what you already have — the rest goes on the list'**
   String get mealTickWhatYouHave;
 
   /// No description provided for @settingsEdit.
@@ -2593,6 +2593,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cook happy.'**
   String get loginHeadline2;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @homeNextShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Next shop'**
+  String get homeNextShop;
+
+  /// No description provided for @homeTonight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonight'**
+  String get homeTonight;
+
+  /// No description provided for @homeCook.
+  ///
+  /// In en, this message translates to:
+  /// **'Cook'**
+  String get homeCook;
+
+  /// No description provided for @homeGoodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get homeGoodMorning;
+
+  /// No description provided for @homeGoodAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get homeGoodAfternoon;
+
+  /// No description provided for @homeGoodEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get homeGoodEvening;
+
+  /// No description provided for @homeShopAisles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 aisle} other{{count} aisles}}'**
+  String homeShopAisles(int count);
+
+  /// No description provided for @homeShopMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 meal} other{{count} meals}}'**
+  String homeShopMeals(int count);
+
+  /// No description provided for @shoppingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get shoppingTitle;
+
+  /// No description provided for @shopLeftCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left'**
+  String shopLeftCount(int count);
+
+  /// No description provided for @shopFindCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to find'**
+  String shopFindCount(int count);
+
+  /// No description provided for @shopBasketTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total} in the basket'**
+  String shopBasketTotal(int total);
+
+  /// No description provided for @listGroupAisle.
+  ///
+  /// In en, this message translates to:
+  /// **'By aisle'**
+  String get listGroupAisle;
+
+  /// No description provided for @listGroupMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'By meal'**
+  String get listGroupMeal;
+
+  /// No description provided for @listGroupName.
+  ///
+  /// In en, this message translates to:
+  /// **'A–Z'**
+  String get listGroupName;
+
+  /// No description provided for @listSharedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with {name}'**
+  String listSharedWith(String name);
+
+  /// No description provided for @planThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get planThisWeek;
+
+  /// No description provided for @pantryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s already in your kitchen. Tap a thing to set a use-by date.'**
+  String get pantryDescription;
+
+  /// No description provided for @pantryUseSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Use soon'**
+  String get pantryUseSoon;
+
+  /// No description provided for @pantryCookWithThese.
+  ///
+  /// In en, this message translates to:
+  /// **'Cook with these'**
+  String get pantryCookWithThese;
+
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferences;
+
+  /// No description provided for @settingsReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get settingsReminders;
+
+  /// No description provided for @authWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get authWelcome;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authResetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If there’s an account for that email, a reset link is on its way.'**
+  String get authResetSent;
+
+  /// No description provided for @authUseLocally.
+  ///
+  /// In en, this message translates to:
+  /// **'Use on this phone only'**
+  String get authUseLocally;
+
+  /// No description provided for @authOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get authOr;
+
+  /// No description provided for @introHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get introHaveAccount;
+
+  /// No description provided for @introExampleItem.
+  ///
+  /// In en, this message translates to:
+  /// **'2 kg potatoes'**
+  String get introExampleItem;
+
+  /// No description provided for @introExampleAisle.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce · aisle 1'**
+  String get introExampleAisle;
+
+  /// No description provided for @mealOnList.
+  ///
+  /// In en, this message translates to:
+  /// **'On list'**
+  String get mealOnList;
+
+  /// No description provided for @cookModeVoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to say “next” or “back”'**
+  String get cookModeVoiceHint;
+
+  /// No description provided for @authSharingRequiresAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to share or join lists.'**
+  String get authSharingRequiresAccount;
+
+  /// No description provided for @authResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password'**
+  String get authResetTitle;
+
+  /// No description provided for @authResetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save password'**
+  String get authResetSave;
+
+  /// No description provided for @settingsEnableReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get settingsEnableReminders;
 }
 
 class _AppLocalizationsDelegate

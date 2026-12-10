@@ -22,14 +22,19 @@ final authStateProvider = StreamProvider<AuthState>((ref) {
   return ref.watch(authRepositoryProvider).authStateChanges;
 });
 
-/// The signed-in user's id, or null. Everything stored locally is scoped by
-/// this, so two people signing in on one phone no longer see each other's
-/// lists.
-final currentUserIdProvider = Provider<String?>((ref) {
+/// The account used for features that require a Supabase session.
+final accountUserIdProvider = Provider<String?>((ref) {
   // Watched only to rebuild when auth changes; the id itself is read from the
   // client, which is the authority and is already restored at startup.
   ref.watch(authStateProvider);
   return ref.watch(authRepositoryProvider).currentUser?.id;
+});
+
+/// The storage owner for this session, including the phone-only workspace.
+final currentUserIdProvider = Provider<String?>((ref) {
+  final account = ref.watch(accountUserIdProvider);
+  final local = ref.watch(deviceOnlyProvider);
+  return account ?? (local ? deviceOnlyUserId : null);
 });
 
 final databaseProvider = Provider<AppDatabase>((ref) {

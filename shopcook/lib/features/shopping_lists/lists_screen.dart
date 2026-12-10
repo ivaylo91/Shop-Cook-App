@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../core/design.dart';
@@ -10,11 +11,9 @@ import '../../core/settings.dart';
 import '../../core/ui/ui.dart';
 import '../../data/local/database.dart';
 import '../../data/repositories/shopping_list_repository.dart';
-import '../products/item_composer.dart';
+import '../plan/plan_screen.dart';
 import '../home_widget/home_widget_sync.dart';
-import '../sharing/share_actions.dart';
 import 'list_detail_screen.dart';
-import 'quick_add.dart';
 
 /// Screens at least this wide show the lists and the open list side by side.
 /// Below it — every phone, and a tablet held upright — a list opens as a page
@@ -113,44 +112,23 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                 onAction: () => _createList(context, ref),
               );
             }
-            final hero = ref.watch(widgetSnapshotProvider)?.list;
             return ListView.separated(
               padding: const EdgeInsets.fromLTRB(
                 Insets.lg,
                 Insets.sm,
                 Insets.lg,
-                96,
+                Insets.xl,
               ),
-              // The busiest list's corner of the home first — adding to it,
-              // its banner, its aisles and what is left on it — then every
-              // list.
               itemCount: lists.length + 1,
-              separatorBuilder: (_, __) => const SizedBox(height: Insets.md),
+              separatorBuilder: (_, __) => const SizedBox(height: 20),
               itemBuilder: (context, index) {
                 if (index == 0) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (hero != null) ...[
-                        ItemComposer(
-                          key: ValueKey('home-composer-${hero.id}'),
-                          listId: hero.id,
-                          hintText: l10n.homeAddHint,
-                          inline: true,
-                        ),
-                        const SizedBox(height: Insets.lg),
-                      ],
                       const _ShopHero(),
-                      if (hero != null) ...[
-                        const SizedBox(height: Insets.xl),
-                        _HomeHeading(title: l10n.homeAisles),
-                        const SizedBox(height: Insets.md),
-                        AisleGrid(listId: hero.id),
-                        _ToBuy(list: hero),
-                      ],
-                      const SizedBox(height: Insets.xl),
-                      // A new list from the heading rather than a floating
-                      // button, which sat over the cards to buy.
+                      const _TonightCard(),
+                      const SizedBox(height: 12),
                       _HomeHeading(
                         title: l10n.homeYourLists,
                         action: '+ ${l10n.listsNewTitle}',
@@ -209,9 +187,6 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   }
 }
 
-/// The banner at the top of Lists: the list with the most left to buy
-/// (the one the home screen widget and the Shop button use), how much is
-/// left, and a way straight into shopping mode, beside the basket picture.
 class _ShopHero extends ConsumerWidget {
   const _ShopHero();
 
@@ -223,138 +198,256 @@ class _ShopHero extends ConsumerWidget {
     final list = snapshot?.list;
     if (list == null) return const SizedBox.shrink();
 
-    return Container(
-      height: 140,
-      clipBehavior: Clip.antiAlias,
+    final products =
+        ref.watch(_listProductsProvider(list.id)).valueOrNull ?? const [];
+    final left = products.where((p) => !p.isChecked).length;
+    final aisles = products
+        .where((p) => !p.isChecked)
+        .map(ShoppingListRepository.aisleOf)
+        .toSet()
+        .length;
+    final meals =
+        ref.watch(_homeMealsProvider(list.id)).valueOrNull?.length ?? 0;
+    final details = [
+      l10n.shopLeftCount(left),
+      l10n.homeShopAisles(aisles),
+      l10n.homeShopMeals(meals),
+    ];
+
+    return DecoratedBox(
       decoration: BoxDecoration(
+        color: palette.hero,
         borderRadius: BorderRadius.circular(Radii.hero),
-        // 120° in CSS terms: mint at the left, apricot at the right.
-        gradient: LinearGradient(
-          begin: const Alignment(-1, -0.58),
-          end: const Alignment(1, 0.58),
-          colors: palette.isDark
-              ? const [Color(0xFF1F3A2C), Color(0xFF2E2819)]
-              : const [Color(0xFFD6EFDF), Color(0xFFFBEBD5)],
-        ),
-        border: Border.all(color: palette.glassEdge),
-        boxShadow: palette.shadow(palette.accent, opacity: 0.10),
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -6,
-            bottom: -12,
-            child: Illustration(Art.basket, size: 150),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 140, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Text(
-                  l10n.heroItemsLeft(list.name, snapshot!.left),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.title.copyWith(
-                    fontSize: 18,
-                    height: 1.25,
-                    fontWeight: FontWeight.w800,
-                    color: palette.heroInk,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.homeNextShop.toUpperCase(),
+                        style: AppText.overline.copyWith(
+                          color: palette.saffron,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        list.name,
+                        style: AppText.displayMedium.copyWith(
+                          color: palette.onHero,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        details.join(' · '),
+                        style: AppText.body.copyWith(
+                          color: palette.onHero.withValues(alpha: 0.80),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                PressScale(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Insets.lg,
-                      ),
-                      textStyle: AppText.caption.copyWith(
-                        fontFamily: 'Manrope',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    // Nothing left to buy: open the list to add to it.
-                    onPressed: () => snapshot.left > 0
-                        ? context.push('/list/${list.id}/shop', extra: list)
-                        : context.push('/list/${list.id}', extra: list),
-                    child: Text(
-                      snapshot.left > 0
-                          ? l10n.heroStartShopping
-                          : l10n.heroOpenList,
-                    ),
-                  ),
-                ),
+                const SizedBox(width: 8),
+                const Illustration(Art.basket, size: 88),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 14),
+            AppProgressBar(
+              done: products.length - left,
+              total: products.length,
+              color: palette.saffron,
+              track: palette.onHero,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.progressPickedUp(products.length - left, products.length),
+              style: AppText.caption.copyWith(
+                color: palette.onHero.withValues(alpha: 0.8),
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.saffron,
+                foregroundColor: palette.onSaffron,
+                minimumSize: const Size.fromHeight(56),
+              ),
+              onPressed: () => left > 0
+                  ? context.push('/list/${list.id}/shop', extra: list)
+                  : context.push('/list/${list.id}', extra: list),
+              icon: AppIcon(AppGlyph.cart, color: palette.onSaffron),
+              label: Text(
+                left > 0 ? l10n.heroStartShopping : l10n.heroOpenList,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// The top of the home: who it is for, the tab's name, and the two ways
-/// out that are not about one list — spending and joining a shared list.
+class _TonightCard extends ConsumerWidget {
+  const _TonightCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final meal = ref
+        .watch(plannedMealsProvider)
+        .valueOrNull
+        ?.where(
+          (meal) =>
+              meal.cookedAt == null &&
+              DateUtils.isSameDay(meal.plannedFor, today),
+        )
+        .firstOrNull;
+    if (meal == null) return const SizedBox.shrink();
+    final palette = context.palette;
+    final l10n = context.l10n;
+    final products =
+        ref.watch(mealProductsProvider(meal.id)).valueOrNull ?? const [];
+    final recipe = ref
+        .watch(_tonightRecipesProvider(meal.id))
+        .valueOrNull
+        ?.firstOrNull;
+    void openMeal() =>
+        context.push('/list/${meal.listId}/meal/${meal.id}', extra: meal);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: AppCard(
+        padding: const EdgeInsets.all(12),
+        onTap: openMeal,
+        child: Row(
+          children: [
+            const IllustrationTile(
+              Art.cooking,
+              size: 72,
+              imageSize: 60,
+              radius: 18,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.homeTonight.toUpperCase(),
+                    style: AppText.overline.copyWith(color: palette.accent),
+                  ),
+                  Text(
+                    meal.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.title,
+                  ),
+                  Text(
+                    l10n.planBought(
+                      products.where((p) => p.isChecked).length,
+                      products.length,
+                    ),
+                    style: AppText.caption.copyWith(color: palette.inkFaint),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.accentSoft,
+                foregroundColor: palette.onAccentSoft,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              icon: AppIcon(AppGlyph.flame, color: palette.onAccentSoft),
+              onPressed: recipe == null
+                  ? openMeal
+                  : () => context.push('/cook', extra: recipe),
+              label: Text(l10n.homeCook),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final _homeMealsProvider = StreamProvider.family<List<Meal>, String>(
+  (ref, id) => ref.watch(shoppingListRepositoryProvider).watchMeals(id),
+);
+
+final _tonightRecipesProvider = StreamProvider.family<List<Recipe>, String>(
+  (ref, id) => ref.watch(recipeRepositoryProvider).watchRecipesForMeal(id),
+);
+
 class _HomeHeader extends ConsumerWidget implements PreferredSizeWidget {
   const _HomeHeader();
 
   @override
-  Size get preferredSize => const Size.fromHeight(76);
+  Size get preferredSize => const Size.fromHeight(72);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
     final l10n = context.l10n;
+    final now = DateTime.now();
     final name = ref.watch(displayNameProvider).trim();
+    final email = ref.watch(authRepositoryProvider).currentUser?.email ?? '';
+    final initial = (name.isEmpty ? email : name).characters.firstOrNull;
+    final greeting = switch (now.hour) {
+      < 12 => l10n.homeGoodMorning,
+      < 18 => l10n.homeGoodAfternoon,
+      _ => l10n.homeGoodEvening,
+    };
 
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, Insets.lg, Insets.lg, Insets.sm),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    name.isEmpty
-                        ? l10n.homeGreetingNoName
-                        : l10n.homeGreeting(name),
+                    DateFormat(
+                      'EEEE, d MMMM',
+                      Localizations.localeOf(context).toLanguageTag(),
+                    ).format(now),
+                    style: AppText.caption.copyWith(color: palette.inkFaint),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    name.isEmpty ? greeting : '$greeting, $name',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.caption.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: palette.inkMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.navLists,
-                    style: AppText.title.copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: palette.ink,
-                    ),
+                    style: AppText.displaySmall.copyWith(color: palette.ink),
                   ),
                 ],
               ),
             ),
-            RoundIconButton(
-              icon: FontAwesomeIcons.chartColumn,
-              tooltip: l10n.spendingTitle,
-              onPressed: () => context.push('/spending'),
-            ),
-            const SizedBox(width: Insets.sm),
-            RoundIconButton(
-              icon: FontAwesomeIcons.userPlus,
-              tooltip: l10n.joinAction,
-              onPressed: () => joinSharedList(context, ref),
+            InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => context.push('/settings'),
+              child: Tooltip(
+                message: l10n.navSettings,
+                child: CircleAvatar(
+                  radius: 24,
+                  backgroundColor: palette.accentSoft,
+                  foregroundColor: palette.onAccentSoft,
+                  child: initial == null
+                      ? AppIcon(AppGlyph.user, color: palette.onAccentSoft)
+                      : Text(initial.toUpperCase(), style: AppText.title),
+                ),
+              ),
             ),
           ],
         ),
@@ -395,158 +488,13 @@ class _HomeHeading extends StatelessWidget {
               minimumSize: const Size(0, 36),
               padding: const EdgeInsets.symmetric(horizontal: Insets.sm),
               textStyle: AppText.caption.copyWith(
-                fontFamily: 'Manrope',
+                fontFamily: 'Onest',
                 fontWeight: FontWeight.w700,
               ),
             ),
             child: Text(action!),
           ),
       ],
-    );
-  }
-}
-
-/// What is still to buy on the busiest list, as cards three across, each
-/// tickable into the basket from here.
-class _ToBuy extends ConsumerWidget {
-  final ShoppingList list;
-
-  /// Two rows; the rest is one tap away on the list itself.
-  static const _shown = 6;
-
-  const _ToBuy({required this.list});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final products =
-        ref.watch(_listProductsProvider(list.id)).valueOrNull ?? const [];
-    final left = [
-      for (final p in products)
-        if (!p.isChecked) p,
-    ];
-    if (left.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: Insets.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _HomeHeading(
-            title: l10n.homeToBuy(left.length),
-            action: l10n.homeSeeAll,
-            onAction: () => context.push('/list/${list.id}', extra: list),
-          ),
-          const SizedBox(height: Insets.sm),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              const gap = 10.0;
-              final width = (constraints.maxWidth - gap * 2) / 3;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final product in left.take(_shown))
-                    SizedBox(
-                      width: width,
-                      child: _ProductCard(
-                        key: ValueKey(product.id),
-                        product: product,
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One thing to buy: its aisle's picture, name and amount, and a round
-/// toggle that puts it in the basket.
-class _ProductCard extends ConsumerWidget {
-  final Product product;
-
-  const _ProductCard({super.key, required this.product});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final palette = context.palette;
-    final aisle = ShoppingListRepository.aisleOf(product);
-    final amount = '${product.quantity} ${product.unit}'.trim();
-    final checked = product.isChecked;
-
-    void toggle() => ref
-        .read(shoppingListRepositoryProvider)
-        .toggleProductChecked(product.id, !checked);
-
-    return Semantics(
-      button: true,
-      toggled: checked,
-      label: [product.name, amount].where((s) => s.isNotEmpty).join(', '),
-      excludeSemantics: true,
-      child: AppCard(
-        padding: const EdgeInsets.all(Insets.sm),
-        shadowOpacity: 0.07,
-        onTap: toggle,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 80,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: palette.aisleTile(aisle),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Illustration(Art.of(aisle), size: 66),
-            ),
-            const SizedBox(height: Insets.sm),
-            Text(
-              product.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.body.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: palette.ink,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    amount,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption.copyWith(color: palette.inkMuted),
-                  ),
-                ),
-                AnimatedContainer(
-                  duration: Motion.fast,
-                  curve: Motion.enter,
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: checked ? palette.accent : Colors.transparent,
-                    border: Border.all(color: palette.accent, width: 1.5),
-                  ),
-                  alignment: Alignment.center,
-                  child: FaIcon(
-                    checked ? FontAwesomeIcons.check : FontAwesomeIcons.plus,
-                    size: 13,
-                    color: checked ? palette.onAccent : palette.accent,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -639,23 +587,6 @@ class _ListCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(Insets.sm),
-                decoration: BoxDecoration(
-                  color: palette.accent.withValues(
-                    alpha: palette.isDark ? 0.18 : 0.12,
-                  ),
-                  borderRadius: BorderRadius.circular(Radii.chip),
-                ),
-                child: FaIcon(
-                  done
-                      ? FontAwesomeIcons.circleCheck
-                      : FontAwesomeIcons.rectangleList,
-                  size: 15,
-                  color: palette.accent,
-                ),
-              ),
-              const SizedBox(width: Insets.md),
               Expanded(
                 child: Text(
                   list.name,
@@ -664,41 +595,26 @@ class _ListCard extends ConsumerWidget {
                 ),
               ),
               if (shared) ...[
-                Tooltip(
-                  message: context.l10n.listShared,
-                  child: FaIcon(
-                    FontAwesomeIcons.userGroup,
-                    size: 13,
-                    color: palette.accent,
-                  ),
-                ),
-                const SizedBox(width: Insets.sm),
+                CountPill(label: context.l10n.listShared),
+                const SizedBox(width: 8),
               ],
-              if (products.isNotEmpty)
-                CountPill(label: '$checked/${products.length}'),
-              const SizedBox(width: Insets.xs),
-              FaIcon(
-                FontAwesomeIcons.chevronRight,
-                size: 13,
-                color: palette.inkFaint,
-              ),
+              AppIcon(AppGlyph.chevron, color: palette.inkFaint),
             ],
           ),
           const SizedBox(height: Insets.md),
-          if (products.isEmpty)
-            Text(
-              context.l10n.listCardEmpty,
-              style: AppText.caption.copyWith(color: palette.inkMuted),
-            )
-          else ...[
-            AppProgressBar(done: checked, total: products.length, height: 6),
-            const SizedBox(height: Insets.sm),
-            Text(
-              done
-                  ? context.l10n.listCardAllPicked
-                  : context.l10n.listCardLeftToBuy(products.length - checked),
-              style: AppText.caption.copyWith(color: palette.inkFaint),
+          Text(
+            products.isEmpty
+                ? context.l10n.listCardEmpty
+                : done
+                ? context.l10n.listCardAllPicked
+                : context.l10n.listCardLeftToBuy(products.length - checked),
+            style: AppText.body.copyWith(
+              color: done ? palette.accent : palette.inkMuted,
             ),
+          ),
+          if (products.isNotEmpty && !done) ...[
+            const SizedBox(height: Insets.sm),
+            AppProgressBar(done: checked, total: products.length),
           ],
         ],
       ),
@@ -837,7 +753,7 @@ final _listsStreamProvider = StreamProvider<List<ShoppingList>>((ref) async* {
   final repository = ref.watch(shoppingListRepositoryProvider);
   // Claim before reading, so a device upgrading from an ownerless schema
   // shows its existing lists rather than looking wiped.
-  await repository.claimUnownedLists(userId);
+  if (userId != deviceOnlyUserId) await repository.claimUnownedLists(userId);
   yield* repository.watchLists(userId);
 });
 

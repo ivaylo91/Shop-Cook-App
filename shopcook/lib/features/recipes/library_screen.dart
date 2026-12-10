@@ -30,7 +30,6 @@ enum _Filter { all, inMeal, noMeal }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   String _query = '';
-  bool _searching = false;
   _Filter _filter = _Filter.all;
 
   @override
@@ -50,17 +49,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         backgroundColor: Colors.transparent,
         appBar: ScreenHeader(
           title: l10n.navRecipes,
+          display: true,
           trailing: [
-            RoundIconButton(
-              icon: _searching
-                  ? FontAwesomeIcons.xmark
-                  : FontAwesomeIcons.magnifyingGlass,
-              tooltip: l10n.librarySearchHint,
-              onPressed: () => setState(() {
-                _searching = !_searching;
-                if (!_searching) _query = '';
-              }),
+            IconButton.filled(
+              icon: AppIcon(AppGlyph.plus, color: context.palette.onAccent),
+              tooltip: l10n.libraryImportAction,
+              onPressed: () => addLinkToLibrary(context, ref),
             ),
+            const SizedBox(width: 8),
           ],
         ),
         body: libraryAsync.when(
@@ -86,29 +82,36 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(
                 Insets.lg,
-                Insets.sm,
+                4,
                 Insets.lg,
-                96,
+                Insets.xl,
               ),
               children: [
-                if (_searching) ...[
-                  TextField(
-                    autofocus: true,
-                    onChanged: (value) => setState(() => _query = value),
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: l10n.librarySearchHint,
-                      prefixIcon: const Padding(
-                        padding: EdgeInsets.all(Insets.md),
-                        child: FaIcon(
-                          FontAwesomeIcons.magnifyingGlass,
-                          size: 15,
-                        ),
+                TextField(
+                  onChanged: (value) => setState(() => _query = value),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: l10n.librarySearchHint,
+                    prefixIcon: const Center(
+                      widthFactor: 1,
+                      child: AppIcon(AppGlyph.search),
+                    ),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(Radii.pill),
                       ),
                     ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      borderSide: BorderSide(color: context.palette.divider),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      borderSide: BorderSide(color: context.palette.accent),
+                    ),
                   ),
-                  const SizedBox(height: Insets.lg),
-                ],
+                ),
+                const SizedBox(height: 16),
                 const _ImportCard(),
                 if (library.isEmpty)
                   EmptyState(
@@ -132,7 +135,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                             l10n.libraryFilterNoMeal(library.length - inMeal),
                           ),
                         ]) ...[
-                          _FilterChip(
+                          SelectionPill(
                             label: label,
                             selected: _filter == filter,
                             onTap: () => setState(() => _filter = filter),
@@ -145,10 +148,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   const SizedBox(height: Insets.lg),
                   if (shown.isEmpty)
                     InlineNote(message: l10n.libraryNoMatch(_query.trim())),
-                  for (final (index, entry) in shown.indexed) ...[
-                    if (index > 0) const SizedBox(height: Insets.md),
-                    _LibraryCard(entry: entry),
-                  ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth < 300 ? 1 : 2;
+                      final width =
+                          (constraints.maxWidth - 12 * (columns - 1)) / columns;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 16,
+                        children: [
+                          for (final entry in shown)
+                            SizedBox(
+                              width: width,
+                              child: _LibraryCard(
+                                key: ValueKey(entry.recipe.id),
+                                entry: entry,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ],
               ],
             );
@@ -219,158 +239,86 @@ class _ImportCardState extends ConsumerState<_ImportCard> {
     final l10n = context.l10n;
 
     return Container(
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.hero),
-        gradient: LinearGradient(
-          begin: const Alignment(-1, -0.58),
-          end: const Alignment(1, 0.58),
-          colors: palette.isDark
-              ? const [Color(0xFF2E2819), Color(0xFF1F3A2C)]
-              : const [Color(0xFFFBEBD5), Color(0xFFD9F0E3)],
-        ),
-        border: Border.all(color: palette.glassEdge),
-        boxShadow: palette.shadow(palette.accent, opacity: 0.10),
+        color: palette.accentSoft,
+        borderRadius: BorderRadius.circular(Radii.card),
       ),
-      child: Stack(
+      child: Column(
         children: [
-          const Positioned(
-            right: -10,
-            top: -6,
-            child: Illustration(Art.cooking, size: 116),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: palette.accent,
+                child: AppIcon(AppGlyph.link, color: palette.onAccent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.libraryImportTitle,
+                      style: AppText.body.copyWith(
+                        color: palette.onAccentSoft,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      l10n.libraryImportSubtitle,
+                      style: AppText.caption.copyWith(
+                        color: palette.onAccentSoft,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 12),
+          Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 3, 4, 3),
+            decoration: BoxDecoration(
+              color: palette.card,
+              borderRadius: BorderRadius.circular(Radii.pill),
+            ),
+            child: Row(
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 96),
-                  child: Text(
-                    l10n.libraryImportTitle,
-                    style: AppText.title.copyWith(
-                      fontSize: 19,
-                      height: 1.25,
-                      fontWeight: FontWeight.w800,
-                      color: palette.heroInk,
+                Expanded(
+                  child: TextField(
+                    controller: _link,
+                    keyboardType: TextInputType.url,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _save(),
+                    decoration: InputDecoration(
+                      hintText: l10n.libraryPasteLink,
+                      filled: false,
+                      isDense: true,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                     ),
                   ),
                 ),
-                const SizedBox(height: Insets.xs),
-                Padding(
-                  padding: const EdgeInsets.only(right: 96),
-                  child: Text(
-                    l10n.libraryImportSubtitle,
-                    style: AppText.caption.copyWith(color: palette.inkMuted),
+                FilledButton(
+                  onPressed: _busy ? null : _save,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                   ),
-                ),
-                const SizedBox(height: Insets.lg),
-                Container(
-                  height: 52,
-                  padding: const EdgeInsets.only(left: Insets.lg, right: 6),
-                  decoration: BoxDecoration(
-                    color: palette.floating,
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                  child: Row(
-                    children: [
-                      FaIcon(
-                        FontAwesomeIcons.link,
-                        size: 14,
-                        color: palette.inkMuted,
-                      ),
-                      const SizedBox(width: Insets.md),
-                      Expanded(
-                        child: TextField(
-                          controller: _link,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _save(),
-                          decoration: InputDecoration(
-                            hintText: l10n.libraryPasteLink,
-                            filled: false,
-                            isDense: true,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: Insets.md,
-                            ),
-                          ),
-                        ),
-                      ),
-                      PressScale(
-                        child: FilledButton(
-                          onPressed: _busy ? null : _save,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Insets.lg,
-                            ),
-                          ),
-                          child: _busy
-                              ? SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: palette.onAccent,
-                                  ),
-                                )
-                              : Text(l10n.libraryImportAction),
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: _busy
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(l10n.libraryImportAction),
                 ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A pill that narrows the library: filled when chosen.
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: Material(
-        color: selected ? palette.accent : palette.floating,
-        borderRadius: BorderRadius.circular(19),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(19),
-          onTap: onTap,
-          child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: AppText.caption.copyWith(
-                fontWeight: FontWeight.w700,
-                color: selected ? palette.onAccent : palette.ink,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -411,7 +359,7 @@ Future<void> addLinkToLibrary(
 class _LibraryCard extends ConsumerWidget {
   final LibraryRecipe entry;
 
-  const _LibraryCard({required this.entry});
+  const _LibraryCard({super.key, required this.entry});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -420,94 +368,66 @@ class _LibraryCard extends ConsumerWidget {
     final recipe = entry.recipe;
     final isVideo = recipe.sourceType == RecipeSourceType.video;
 
-    final inMeal = entry.mealCount > 0;
+    final picture = dishArt(recipe.title, palette);
+    final minutes =
+        RecipeRepository.decodeDetails(recipe.details)?.minutes ?? 0;
 
     return AppCard(
-      padding: const EdgeInsets.all(10),
-      tint: palette.ink,
-      shadowOpacity: 0.06,
+      padding: const EdgeInsets.all(8),
       onTap: () => context.push('/recipe', extra: recipe),
       onLongPress: () => _actions(context, ref),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RecipeThumbnail(
             url: recipe.thumbnailUrl,
             isVideo: isVideo,
-            width: 84,
-            height: 84,
-            radius: 16,
+            width: double.infinity,
+            height: 112,
+            radius: 14,
+            fallbackArt: picture.art,
+            fallbackColor: picture.tile,
           ),
-          const SizedBox(width: Insets.md),
-          Expanded(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   recipe.title,
                   style: AppText.body.copyWith(
-                    color: palette.ink,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                   ),
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: Insets.xs),
                 Row(
                   children: [
-                    FaIcon(
-                      isVideo
-                          ? FontAwesomeIcons.youtube
-                          : FontAwesomeIcons.globe,
-                      size: 12,
-                      color: isVideo
-                          ? const Color(0xFFD93025)
-                          : palette.inkMuted,
+                    AppIcon(
+                      isVideo ? AppGlyph.play : AppGlyph.link,
+                      color: palette.inkFaint,
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     Flexible(
                       child: Text(
-                        isVideo
-                            ? l10n.recipeSourceVideo
-                            : l10n.recipeSourceWeb,
+                        [
+                          isVideo
+                              ? l10n.recipeSourceVideo
+                              : l10n.recipeSourceWeb,
+                          if (minutes > 0) l10n.cookModeMinutes(minutes),
+                        ].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.caption.copyWith(
-                          color: palette.inkMuted,
+                          color: palette.inkFaint,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: inMeal
-                        ? palette.accent.withValues(
-                            alpha: palette.isDark ? 0.22 : 0.14,
-                          )
-                        : palette.sunken,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    l10n.libraryBadgeMeals(entry.mealCount),
-                    style: AppText.caption.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: inMeal ? palette.heroInk : palette.inkMuted,
-                    ),
-                  ),
-                ),
               ],
             ),
-          ),
-          IconButton(
-            icon: const FaIcon(FontAwesomeIcons.ellipsisVertical, size: 15),
-            tooltip: l10n.itemActions,
-            onPressed: () => _actions(context, ref),
           ),
         ],
       ),

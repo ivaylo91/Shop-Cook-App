@@ -134,17 +134,19 @@ class _PushHostState extends ConsumerState<PushHost> {
   Future<void> _open(RemoteMessage message) async {
     final id = message.data['list_id'];
     if (id is! String || _opening || !mounted) return;
+    final accountId = ref.read(accountUserIdProvider);
+    if (accountId == null) return;
     _opening = true;
     try {
       final router = GoRouter.of(context);
       final list = await ref.read(databaseProvider).listById(id);
-      if (list == null || !mounted) return;
+      if (list == null || !mounted || list.userId != accountId) return;
       // Back to the lists first, then this one on top, as the home screen
       // widget does: one page with Lists behind it, however deep the app
       // was, and never a second copy of a list already open.
       router.go('/lists');
       await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
+      if (!mounted || accountId != ref.read(accountUserIdProvider)) return;
       router.push('/list/${list.id}', extra: list);
     } finally {
       _opening = false;

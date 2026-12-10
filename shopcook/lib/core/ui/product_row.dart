@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'app_icon.dart';
 
 import '../design.dart';
 import 'illustration.dart';
@@ -20,6 +20,7 @@ class ProductRow extends StatelessWidget {
   /// Quantity, unit, which meal wants it — whatever explains why the item is
   /// on the list. Already joined by the caller.
   final String? details;
+  final String? amount;
   final bool checked;
   final ValueChanged<bool> onToggle;
 
@@ -38,6 +39,7 @@ class ProductRow extends StatelessWidget {
     required this.checked,
     required this.onToggle,
     this.details,
+    this.amount,
     this.trailing,
     this.onLongPress,
     this.art,
@@ -61,16 +63,11 @@ class ProductRow extends StatelessWidget {
           },
           onLongPress: onLongPress,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Insets.sm,
-              Insets.xs,
-              Insets.sm,
-              Insets.xs,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             child: Row(
               children: [
                 CheckDot(checked: checked),
-                const SizedBox(width: Insets.xs),
+                const SizedBox(width: 6),
                 if (art != null) ...[
                   AnimatedOpacity(
                     opacity: checked ? 0.45 : 1,
@@ -89,12 +86,8 @@ class ProductRow extends StatelessWidget {
                         // In step with the dot: one action, one beat.
                         duration: Motion.fast,
                         curve: Motion.enter,
-                        style: AppText.title.copyWith(
+                        style: AppText.bodyLarge.copyWith(
                           color: checked ? palette.inkFaint : palette.ink,
-                          decoration: checked
-                              ? TextDecoration.lineThrough
-                              : null,
-                          decorationColor: palette.inkFaint,
                         ),
                         child: Text(name),
                       ),
@@ -112,6 +105,17 @@ class ProductRow extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (amount case final value? when value.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8, end: 2),
+                    child: Text(
+                      value,
+                      style: AppText.caption.copyWith(
+                        color: palette.inkMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 if (trailing != null) trailing!,
                 if (trailing == null) const SizedBox(width: Insets.sm),
               ],
@@ -144,8 +148,8 @@ class CheckDot extends StatelessWidget {
           // Feedback for the most-used control in the app, so it is quick.
           duration: Motion.fast,
           curve: Motion.enter,
-          width: 26,
-          height: 26,
+          width: 28,
+          height: 28,
           // FaIcon renders a bare RichText with no box of its own — unlike
           // Material's Icon, which centres its glyph internally. Without an
           // alignment here the tick gets tight 26x26 constraints and lays
@@ -155,18 +159,12 @@ class CheckDot extends StatelessWidget {
             color: checked ? palette.accent : Colors.transparent,
             shape: BoxShape.circle,
             border: Border.all(
-              color: checked
-                  ? palette.accent
-                  : palette.ink.withValues(alpha: 0.22),
+              color: checked ? palette.accent : palette.lineStrong,
               width: 2,
             ),
           ),
           child: checked
-              ? FaIcon(
-                  FontAwesomeIcons.check,
-                  size: 13,
-                  color: palette.onAccent,
-                )
+              ? AppIcon(AppGlyph.check, color: palette.onAccent)
               : null,
         ),
       ),

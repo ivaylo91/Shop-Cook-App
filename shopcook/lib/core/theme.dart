@@ -15,7 +15,7 @@ import 'ui/transitions.dart';
 /// which is what makes the untouched screens presentable before anyone
 /// rewrites their layout.
 /// Corner radius of text fields.
-const _field = 18.0;
+const _field = 16.0;
 
 ThemeData buildAppTheme(Brightness brightness) {
   final palette = brightness == Brightness.dark
@@ -37,6 +37,9 @@ ThemeData buildAppTheme(Brightness brightness) {
         surfaceContainer: palette.sunken,
         surfaceContainerHigh: palette.sunken,
         outlineVariant: palette.divider,
+        error: palette.danger,
+        onError: palette.onDanger,
+        errorContainer: palette.dangerSoft,
       );
 
   // AppText leaves colour and family unset so it can be merged over. Mapped
@@ -44,8 +47,8 @@ ThemeData buildAppTheme(Brightness brightness) {
   // bodyLarge and its subtitle from bodyMedium, dialogs take their title
   // from headlineSmall.
   final textTheme = TextTheme(
-    displaySmall: AppText.display.copyWith(color: palette.ink),
-    headlineMedium: AppText.display.copyWith(fontSize: 26, color: palette.ink),
+    displaySmall: AppText.displayMedium.copyWith(color: palette.ink),
+    headlineMedium: AppText.display.copyWith(color: palette.ink),
     headlineSmall: AppText.title.copyWith(fontSize: 21, color: palette.ink),
     titleLarge: AppText.title.copyWith(fontSize: 19, color: palette.ink),
     titleMedium: AppText.title.copyWith(color: palette.ink),
@@ -53,7 +56,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       fontWeight: FontWeight.w600,
       color: palette.ink,
     ),
-    bodyLarge: AppText.title.copyWith(color: palette.ink),
+    bodyLarge: AppText.bodyLarge.copyWith(color: palette.ink),
     bodyMedium: AppText.body.copyWith(color: palette.ink),
     bodySmall: AppText.caption.copyWith(color: palette.inkMuted),
     labelLarge: AppText.body.copyWith(fontWeight: FontWeight.w600),
@@ -70,7 +73,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     scaffoldBackgroundColor: palette.surface,
     // Set once here so every Text inherits it; the tokens in design.dart
     // deliberately leave fontFamily unset and merge over this.
-    fontFamily: 'Manrope',
+    fontFamily: 'Onest',
   );
 
   // Component themes are derived with copyWith rather than by naming each
@@ -111,7 +114,8 @@ ThemeData buildAppTheme(Brightness brightness) {
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: AppText.title.copyWith(
-        fontFamily: 'Manrope',
+        fontSize: 22,
+        fontFamily: 'Onest',
         color: palette.ink,
       ),
       iconTheme: IconThemeData(color: palette.ink, size: 20),
@@ -136,12 +140,12 @@ ThemeData buildAppTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(Radii.card),
       ),
       titleTextStyle: AppText.title.copyWith(
-        fontFamily: 'Manrope',
+        fontFamily: 'Onest',
         fontSize: 19,
         color: palette.ink,
       ),
       contentTextStyle: AppText.body.copyWith(
-        fontFamily: 'Manrope',
+        fontFamily: 'Onest',
         color: palette.inkMuted,
       ),
     ),
@@ -154,7 +158,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       fillColor: palette.glass,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: Insets.lg,
-        vertical: 18,
+        vertical: 14,
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_field),
@@ -188,11 +192,11 @@ ThemeData buildAppTheme(Brightness brightness) {
       iconColor: palette.inkMuted,
       textColor: palette.ink,
       titleTextStyle: AppText.title.copyWith(
-        fontFamily: 'Manrope',
+        fontFamily: 'Onest',
         color: palette.ink,
       ),
       subtitleTextStyle: AppText.caption.copyWith(
-        fontFamily: 'Manrope',
+        fontFamily: 'Onest',
         color: palette.inkMuted,
       ),
       contentPadding: const EdgeInsets.symmetric(
@@ -231,7 +235,7 @@ ThemeData buildAppTheme(Brightness brightness) {
         minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: Insets.xl),
         textStyle: AppText.body.copyWith(
-          fontFamily: 'Manrope',
+          fontFamily: 'Onest',
           fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
@@ -245,7 +249,7 @@ ThemeData buildAppTheme(Brightness brightness) {
         foregroundColor: palette.accent,
         minimumSize: const Size(0, 44),
         textStyle: AppText.body.copyWith(
-          fontFamily: 'Manrope',
+          fontFamily: 'Onest',
           fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
@@ -258,9 +262,9 @@ ThemeData buildAppTheme(Brightness brightness) {
       style: OutlinedButton.styleFrom(
         foregroundColor: palette.ink,
         minimumSize: const Size(0, 48),
-        side: BorderSide(color: palette.divider),
+        side: BorderSide(color: palette.lineStrong),
         textStyle: AppText.body.copyWith(
-          fontFamily: 'Manrope',
+          fontFamily: 'Onest',
           fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
@@ -286,19 +290,17 @@ ThemeData buildAppTheme(Brightness brightness) {
       hoverElevation: 3,
       highlightElevation: 1,
       extendedTextStyle: AppText.body.copyWith(
-        fontFamily: 'Manrope',
+        fontFamily: 'Onest',
         fontWeight: FontWeight.w600,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
 
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: palette.isDark ? palette.sunken : palette.ink,
       contentTextStyle: AppText.body.copyWith(
-        fontFamily: 'Manrope',
+        fontFamily: 'Onest',
         color: palette.isDark ? palette.ink : palette.card,
       ),
       actionTextColor: palette.accent,
@@ -324,10 +326,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       color: palette.card,
       surfaceTintColor: Colors.transparent,
       elevation: 3,
-      textStyle: AppText.body.copyWith(
-        fontFamily: 'Manrope',
-        color: palette.ink,
-      ),
+      textStyle: AppText.body.copyWith(fontFamily: 'Onest', color: palette.ink),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.chip),
       ),

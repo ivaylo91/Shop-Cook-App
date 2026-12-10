@@ -1,69 +1,40 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/design.dart';
 import '../../core/localization.dart';
-import '../../core/providers.dart';
 import '../../core/settings.dart';
 import '../../core/ui/ui.dart';
 
-const _seenKey = 'introSeen';
-
-/// Shows the tour once, to someone opening the app with nothing in it yet.
-///
-/// A new user lands on an empty Lists screen, and nothing on it says that
-/// meals, recipes, cooking mode or sharing exist. Someone who already has
-/// lists — a tester updating, say — has found their way and is not shown
-/// it; they are only marked as having seen it.
-class IntroGate extends ConsumerStatefulWidget {
-  final Widget child;
-
-  const IntroGate({super.key, required this.child});
+class OnboardingScreen extends ConsumerWidget {
+  const OnboardingScreen({super.key});
 
   @override
-  ConsumerState<IntroGate> createState() => _IntroGateState();
-}
-
-class _IntroGateState extends ConsumerState<IntroGate> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShow());
-  }
-
-  Future<void> _maybeShow() async {
-    final preferences = ref.read(sharedPreferencesProvider);
-    if (preferences.getBool(_seenKey) ?? false) return;
-
-    final userId = ref.read(currentUserIdProvider);
-    if (userId == null) return;
-    final lists = await ref
-        .read(shoppingListRepositoryProvider)
-        .watchLists(userId)
-        .first;
-    await preferences.setBool(_seenKey, true);
-    if (lists.isNotEmpty || !mounted) return;
-
-    await showIntro(context);
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
-}
-
-/// The tour, full screen. Also reachable from Settings.
-Future<void> showIntro(BuildContext context) {
-  return Navigator.of(context, rootNavigator: true).push<void>(
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (context) => const _Intro(),
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => _Intro(
+    onDone: () async {
+      await ref.read(sharedPreferencesProvider).setBool(introSeenKey, true);
+      if (context.mounted) context.go('/login');
+    },
+    showAccountLink: true,
   );
 }
 
+Future<void> showIntro(BuildContext context) =>
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (context) => _Intro(onDone: () => Navigator.pop(context)),
+      ),
+    );
+
 class _Intro extends StatefulWidget {
-  const _Intro();
+  final VoidCallback onDone;
+  final bool showAccountLink;
+
+  const _Intro({required this.onDone, this.showAccountLink = false});
 
   @override
   State<_Intro> createState() => _IntroState();
@@ -79,40 +50,26 @@ class _IntroState extends State<_Intro> {
     super.dispose();
   }
 
-  void _next(int count) {
-    if (_page == count - 1) {
-      Navigator.of(context).pop();
-      return;
-    }
-    if (context.reduceMotion) {
-      _pages.jumpToPage(_page + 1);
-    } else {
-      _pages.nextPage(duration: Motion.base, curve: Motion.enter);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final palette = context.palette;
     final steps = [
-      (
-        icon: FontAwesomeIcons.cartShopping,
-        title: l10n.introShopTitle,
-        body: l10n.introShopBody,
-      ),
-      (
-        icon: FontAwesomeIcons.utensils,
-        title: l10n.introCookTitle,
-        body: l10n.introCookBody,
-      ),
-      (
-        icon: FontAwesomeIcons.userGroup,
-        title: l10n.introShareTitle,
-        body: l10n.introShareBody,
-      ),
+      (art: Art.basket, title: l10n.introShopTitle, body: l10n.introShopBody),
+      (art: Art.cooking, title: l10n.introCookTitle, body: l10n.introCookBody),
+      (art: Art.fridge, title: l10n.introShareTitle, body: l10n.introShareBody),
     ];
     final last = _page == steps.length - 1;
+
+    void next() {
+      if (last) {
+        widget.onDone();
+      } else if (context.reduceMotion) {
+        _pages.jumpToPage(_page + 1);
+      } else {
+        _pages.nextPage(duration: Motion.base, curve: Motion.enter);
+      }
+    }
 
     return Backdrop(
       child: Scaffold(
@@ -121,66 +78,142 @@ class _IntroState extends State<_Intro> {
           child: Column(
             children: [
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Padding(
-                  padding: const EdgeInsets.all(Insets.sm),
-                  // Kept in the layout on the last page so nothing shifts;
-                  // there it would only duplicate the button below.
-                  child: Visibility(
-                    visible: !last,
-                    maintainSize: true,
-                    maintainAnimation: true,
-                    maintainState: true,
-                    child: TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(l10n.introSkip),
+                  padding: const EdgeInsetsDirectional.only(end: 24, top: 8),
+                  child: TextButton(
+                    onPressed: widget.onDone,
+                    style: TextButton.styleFrom(
+                      foregroundColor: palette.inkMuted,
                     ),
+                    child: Text(l10n.introSkip),
                   ),
                 ),
               ),
               Expanded(
-                child: PageView(
+                child: PageView.builder(
                   controller: _pages,
                   onPageChanged: (page) => setState(() => _page = page),
-                  children: [
-                    for (final step in steps)
-                      _Step(
-                        icon: step.icon,
-                        title: step.title,
-                        body: step.body,
-                      ),
-                  ],
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < steps.length; i++)
-                    AnimatedContainer(
-                      duration: Motion.fast,
-                      curve: Motion.enter,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: i == _page ? 22 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: i == _page
-                            ? palette.accent
-                            : palette.accent.withValues(alpha: 0.25),
-                        borderRadius: BorderRadius.circular(Radii.pill),
-                      ),
-                    ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.all(Insets.xl),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: PressScale(
-                    child: FilledButton(
-                      onPressed: () => _next(steps.length),
-                      child: Text(last ? l10n.introStart : l10n.introNext),
-                    ),
-                  ),
+                  itemCount: steps.length,
+                  itemBuilder: (context, index) {
+                    final step = steps[index];
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        final diameter = math.min(
+                          300.0,
+                          math.min(
+                            constraints.maxWidth - 48,
+                            constraints.maxHeight * 0.52,
+                          ),
+                        );
+                        return SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                height: diameter,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Container(
+                                      width: diameter,
+                                      height: diameter,
+                                      decoration: BoxDecoration(
+                                        color: palette.accentSoft,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Illustration(
+                                        step.art,
+                                        size: diameter * 0.8,
+                                      ),
+                                    ),
+                                    if (index == 0) ...[
+                                      PositionedDirectional(
+                                        top: diameter * 0.11,
+                                        end: 0,
+                                        child: _Example(
+                                          body: l10n.introExampleAisle,
+                                          fill: palette.saffron,
+                                          ink: palette.onSaffron,
+                                        ),
+                                      ),
+                                      PositionedDirectional(
+                                        bottom: diameter * 0.18,
+                                        start: 0,
+                                        child: _Example(
+                                          body: l10n.introExampleItem,
+                                          fill: palette.card,
+                                          ink: palette.ink,
+                                          check: true,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                              Row(
+                                spacing: 6,
+                                children: [
+                                  for (var i = 0; i < steps.length; i++)
+                                    Container(
+                                      height: 8,
+                                      width: index == i ? 24 : 8,
+                                      decoration: BoxDecoration(
+                                        color: index == i
+                                            ? palette.accent
+                                            : palette.lineStrong,
+                                        borderRadius: BorderRadius.circular(
+                                          Radii.pill,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                step.title,
+                                style: AppText.display.copyWith(
+                                  color: palette.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                step.body,
+                                style: AppText.bodyLarge.copyWith(
+                                  color: palette.inkMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                              FilledButton.icon(
+                                onPressed: next,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(56),
+                                ),
+                                icon: AppIcon(
+                                  last ? AppGlyph.check : AppGlyph.forward,
+                                  color: palette.onAccent,
+                                ),
+                                label: Text(
+                                  last ? l10n.introStart : l10n.introNext,
+                                ),
+                              ),
+                              if (widget.showAccountLink) ...[
+                                const SizedBox(height: 12),
+                                TextButton(
+                                  onPressed: widget.onDone,
+                                  child: Text(l10n.introHaveAccount),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    );
+                  },
                 ),
               ),
             ],
@@ -191,47 +224,42 @@ class _IntroState extends State<_Intro> {
   }
 }
 
-class _Step extends StatelessWidget {
-  final FaIconData icon;
-  final String title;
+class _Example extends StatelessWidget {
   final String body;
+  final Color fill;
+  final Color ink;
+  final bool check;
 
-  const _Step({required this.icon, required this.title, required this.body});
+  const _Example({
+    required this.body,
+    required this.fill,
+    required this.ink,
+    this.check = false,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Insets.xxl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: fill,
+      borderRadius: BorderRadius.circular(Radii.pill),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(Insets.xxl),
-            decoration: BoxDecoration(
-              color: palette.wash(palette.accent, palette.isDark ? 0.18 : 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: FaIcon(icon, size: 44, color: palette.accent),
-          ),
-          const SizedBox(height: Insets.xxl),
+          if (check) ...[
+            AppIcon(AppGlyph.check, color: context.palette.accent),
+            const SizedBox(width: 6),
+          ],
           Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AppText.display.copyWith(color: palette.ink, fontSize: 26),
-          ),
-          const SizedBox(height: Insets.md),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
-            child: Text(
-              body,
-              textAlign: TextAlign.center,
-              style: AppText.body.copyWith(color: palette.inkMuted),
+            body,
+            style: AppText.caption.copyWith(
+              color: ink,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }

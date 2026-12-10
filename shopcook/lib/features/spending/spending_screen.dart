@@ -24,7 +24,7 @@ class SpendingScreen extends ConsumerWidget {
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: Text(l10n.spendingTitle)),
+        appBar: ScreenHeader(title: l10n.spendingTitle, back: true),
         body: summary == null
             ? const Padding(
                 padding: EdgeInsets.all(Insets.lg),
@@ -39,42 +39,42 @@ class SpendingScreen extends ConsumerWidget {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(
                   Insets.lg,
-                  Insets.lg,
+                  0,
                   Insets.lg,
                   Insets.xxl,
                 ),
                 children: [
                   _ThisMonth(summary: summary),
-                  const SizedBox(height: Insets.lg),
-                  _MonthBars(summary: summary),
-                  if (summary.byList.length > 1) ...[
+                  if (summary.byList.isNotEmpty) ...[
                     const SizedBox(height: Insets.xl),
-                    SectionLabel(
-                      icon: FontAwesomeIcons.rectangleList,
-                      label: l10n.spendingByList,
-                      color: palette.accent,
+                    Text(
+                      l10n.spendingByList,
+                      style: AppText.title.copyWith(color: palette.ink),
                     ),
                     const SizedBox(height: Insets.md),
                     AppCardList(
-                      tint: palette.accent,
-                      dividerIndent: Insets.lg,
+                      showDividers: false,
                       children: [
                         for (final row in summary.byList)
-                          _AmountRow(label: row.list, amount: row.total),
+                          _AmountRow(
+                            label: row.list,
+                            amount: row.total,
+                            share: summary.thisMonth > 0
+                                ? row.total / summary.thisMonth
+                                : null,
+                          ),
                       ],
                     ),
                   ],
                   if (summary.topItems.isNotEmpty) ...[
                     const SizedBox(height: Insets.xl),
-                    SectionLabel(
-                      icon: FontAwesomeIcons.basketShopping,
-                      label: l10n.spendingTopItems,
-                      color: palette.accent,
+                    Text(
+                      l10n.spendingTopItems,
+                      style: AppText.title.copyWith(color: palette.ink),
                     ),
                     const SizedBox(height: Insets.md),
                     AppCardList(
-                      tint: palette.accent,
-                      dividerIndent: Insets.lg,
+                      showDividers: false,
                       children: [
                         for (final item in summary.topItems)
                           _AmountRow(
@@ -111,29 +111,58 @@ class _ThisMonth extends StatelessWidget {
     final palette = context.palette;
 
     return AppCard(
-      padding: const EdgeInsets.all(Insets.xl),
+      padding: const EdgeInsets.all(20),
       shadowOpacity: 0.08,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n.spendingThisMonth,
-            style: AppText.caption.copyWith(color: palette.inkMuted),
+            l10n.spendingThisMonth.toUpperCase(),
+            style: AppText.overline.copyWith(color: palette.inkFaint),
           ),
           const SizedBox(height: Insets.xs),
           Text(
             context.money(summary.thisMonth),
-            style: AppText.title.copyWith(
-              fontSize: 34,
-              color: palette.ink,
-              fontWeight: FontWeight.w700,
-            ),
+            style: AppText.number.copyWith(color: palette.ink),
           ),
           const SizedBox(height: Insets.xs),
-          Text(
-            l10n.spendingLastMonth(context.money(summary.lastMonth)),
-            style: AppText.caption.copyWith(color: palette.inkMuted),
+          Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (summary.lastMonth > 0)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: palette.saffronSoft,
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      NumberFormat(
+                        '+#%;-#%',
+                        Localizations.localeOf(context).toLanguageTag(),
+                      ).format(
+                        (summary.thisMonth - summary.lastMonth) /
+                            summary.lastMonth,
+                      ),
+                      style: AppText.caption.copyWith(
+                        color: palette.onSaffronSoft,
+                      ),
+                    ),
+                  ),
+                ),
+              Text(
+                l10n.spendingLastMonth(context.money(summary.lastMonth)),
+                style: AppText.caption.copyWith(color: palette.inkFaint),
+              ),
+            ],
           ),
+          const SizedBox(height: 22),
+          _MonthBars(summary: summary),
         ],
       ),
     );
@@ -155,61 +184,52 @@ class _MonthBars extends StatelessWidget {
         .fold<double>(0, (a, b) => a > b ? a : b);
     const barArea = 120.0;
 
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(
-        Insets.lg,
-        Insets.xl,
-        Insets.lg,
-        Insets.lg,
-      ),
-      shadowOpacity: 0.07,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final (index, month) in summary.months.indexed)
-            Expanded(
-              child: Semantics(
-                label:
-                    '${DateFormat('MMMM', locale).format(month.month)}: '
-                    '${context.money(month.total)}',
-                excludeSemantics: true,
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: barArea,
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: FractionallySizedBox(
-                          widthFactor: 0.55,
-                          heightFactor: highest == 0
-                              ? 0.02
-                              : (month.total / highest).clamp(0.02, 1.0),
-                          child: _Rise(
-                            index: index,
-                            count: summary.months.length,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: index == summary.months.length - 1
-                                    ? palette.accent
-                                    : palette.accent.withValues(alpha: 0.28),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final (index, month) in summary.months.indexed)
+          Expanded(
+            child: Semantics(
+              label:
+                  '${DateFormat('MMMM', locale).format(month.month)}: '
+                  '${context.money(month.total)}',
+              excludeSemantics: true,
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: barArea,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: FractionallySizedBox(
+                        widthFactor: 0.82,
+                        heightFactor: highest == 0
+                            ? 0.02
+                            : (month.total / highest).clamp(0.02, 1.0),
+                        child: _Rise(
+                          index: index,
+                          count: summary.months.length,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: index == summary.months.length - 1
+                                  ? palette.accent
+                                  : palette.sunken,
+                              borderRadius: BorderRadius.circular(10),
                             ),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: Insets.sm),
-                    Text(
-                      DateFormat('MMM', locale).format(month.month),
-                      style: AppText.caption.copyWith(color: palette.inkMuted),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: Insets.sm),
+                  Text(
+                    DateFormat('MMM', locale).format(month.month),
+                    style: AppText.caption.copyWith(color: palette.inkMuted),
+                  ),
+                ],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -256,22 +276,58 @@ class _AmountRow extends StatelessWidget {
   final String label;
   final String? detail;
   final double amount;
+  final double? share;
 
-  const _AmountRow({required this.label, required this.amount, this.detail});
+  const _AmountRow({
+    required this.label,
+    required this.amount,
+    this.detail,
+    this.share,
+  });
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-
-    return ListTile(
-      title: Text(label, overflow: TextOverflow.ellipsis),
-      subtitle: detail == null ? null : Text(detail!),
-      trailing: Text(
-        context.money(amount),
-        style: AppText.body.copyWith(
-          color: palette.ink,
-          fontWeight: FontWeight.w600,
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: AppText.bodyLarge),
+                    if (detail != null)
+                      Text(
+                        detail!,
+                        style: AppText.caption.copyWith(
+                          color: palette.inkFaint,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                context.money(amount),
+                style: AppText.body.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+          if (share != null) ...[
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: share!.clamp(0, 1),
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(Radii.pill),
+              trackGap: 0,
+              stopIndicatorRadius: 0,
+            ),
+          ],
+        ],
       ),
     );
   }

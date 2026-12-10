@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shopcook/core/providers.dart';
 import 'package:shopcook/core/settings.dart';
 
 /// A container with real (mocked) preferences behind the provider.
@@ -27,9 +28,7 @@ void main() {
 
     test('a chosen language is remembered', () async {
       final container = await containerWith({});
-      await container
-          .read(localeProvider.notifier)
-          .set(const Locale('bg'));
+      await container.read(localeProvider.notifier).set(const Locale('bg'));
       expect(container.read(localeProvider), const Locale('bg'));
 
       final reopened = await containerWith({'locale': 'bg'});
@@ -46,6 +45,40 @@ void main() {
       final reopened = await containerWith({'locale': 'system'});
       expect(reopened.read(localeProvider), isNull);
     });
+  });
+
+  test('phone-only mode keeps its own storage owner across restarts', () async {
+    final initial = await containerWith({});
+    expect(initial.read(deviceOnlyProvider), isFalse);
+    await initial.read(deviceOnlyProvider.notifier).set(true);
+
+    final preferences = initial.read(sharedPreferencesProvider);
+    final reopened = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        accountUserIdProvider.overrideWithValue(null),
+      ],
+    );
+    addTearDown(reopened.dispose);
+    expect(reopened.read(currentUserIdProvider), deviceOnlyUserId);
+
+    await reopened.read(deviceOnlyProvider.notifier).set(false);
+    expect(reopened.read(currentUserIdProvider), isNull);
+  });
+
+  test('a signed-in account takes precedence over phone-only mode', () async {
+    final local = await containerWith({});
+    await local.read(deviceOnlyProvider.notifier).set(true);
+    final signedIn = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(
+          local.read(sharedPreferencesProvider),
+        ),
+        accountUserIdProvider.overrideWithValue('signed-in-account'),
+      ],
+    );
+    addTearDown(signedIn.dispose);
+    expect(signedIn.read(currentUserIdProvider), 'signed-in-account');
   });
 
   test('theme follows the phone until chosen', () async {

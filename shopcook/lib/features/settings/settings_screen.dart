@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/brand/shopcook_logo.dart';
+import '../../core/local_notifications.dart';
 import '../../core/design.dart';
 import '../../core/localization.dart';
 import '../../core/providers.dart';
@@ -13,15 +13,10 @@ import '../../l10n/app_localizations.dart';
 import '../home_widget/home_widget_sync.dart';
 import '../notifications/push.dart';
 import '../onboarding/intro.dart';
-import '../pantry/pantry_screen.dart';
+import '../pantry/use_by_reminders.dart';
 import '../sharing/share_actions.dart';
 import '../shopping/category_label.dart';
 
-/// Appearance, language and account, in the place people look for them.
-///
-/// Theme mode used to live as an icon in the lists app bar because there was
-/// nowhere else to put it; sign-out was the icon beside it. Neither belongs in
-/// a screen about shopping lists.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -31,149 +26,163 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final mode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
-    final pantry = ref.watch(pantryProvider).valueOrNull?.length ?? 0;
+    final deviceOnly = ref.watch(accountUserIdProvider) == null;
+    final reminder = TimeOfDay.fromDateTime(
+      reminderTime(DateTime.now()),
+    ).format(context);
+
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 12),
+      child: Text(
+        text.toUpperCase(),
+        style: AppText.overline.copyWith(color: palette.inkFaint),
+      ),
+    );
 
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: ScreenHeader(title: l10n.navSettings),
+        appBar: ScreenHeader(title: l10n.navSettings, back: true),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(Insets.lg, 6, Insets.lg, 110),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
             const _ProfileCard(),
-            const SizedBox(height: Insets.md),
-            _Group(
-              title: l10n.settingsAppearance,
-              child: Row(
-                children: [
-                  for (final (i, option) in ThemeMode.values.indexed) ...[
-                    if (i > 0) const SizedBox(width: Insets.sm),
-                    Expanded(
-                      child: _ThemeTile(
-                        label: _themeLabel(l10n, option),
-                        icon: switch (option) {
-                          ThemeMode.system => FontAwesomeIcons.mobileScreen,
-                          ThemeMode.light => FontAwesomeIcons.sun,
-                          ThemeMode.dark => FontAwesomeIcons.moon,
-                        },
-                        selected: mode == option,
-                        onTap: () =>
-                            ref.read(themeModeProvider.notifier).set(option),
+            heading(l10n.settingsAppearance),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: palette.sunken,
+                borderRadius: BorderRadius.circular(Radii.pill),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Row(
+                  children: [
+                    for (final option in [
+                      ThemeMode.light,
+                      ThemeMode.dark,
+                      ThemeMode.system,
+                    ])
+                      Expanded(
+                        child: _ThemeTile(
+                          label: _themeLabel(l10n, option),
+                          selected: mode == option,
+                          onTap: () =>
+                              ref.read(themeModeProvider.notifier).set(option),
+                        ),
                       ),
-                    ),
                   ],
-                ],
+                ),
               ),
             ),
-            const SizedBox(height: Insets.md),
-            _Group(
-              title: l10n.settingsLanguage,
-              // Null means "follow the phone", which is the default: a
-              // Bulgarian phone should open the app in Bulgarian without
-              // anyone choosing.
-              child: Column(
-                children: [
-                  _ChoiceRow(
-                    title: l10n.languageSystem,
-                    subtitle: l10n.themeSystemSubtitle,
-                    selected: locale == null,
-                    onTap: () => ref.read(localeProvider.notifier).set(null),
-                  ),
-                  for (final option in supportedAppLocales)
-                    _ChoiceRow(
-                      // Each language named in itself, so someone who has
-                      // the app in a language they cannot read can still
-                      // find the way out.
-                      title: localeEndonym(option),
-                      selected: locale == option,
-                      onTap: () =>
-                          ref.read(localeProvider.notifier).set(option),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: Insets.md),
+            heading(l10n.settingsPreferences),
             AppCard(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Insets.lg,
-                vertical: Insets.sm,
-              ),
-              shadowOpacity: 0.07,
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(
                 children: [
                   _LinkRow(
-                    icon: FontAwesomeIcons.arrowDownUpAcrossLine,
-                    tile: const Color(0xFFE2EEFB),
-                    tint: const Color(0xFF2C5E95),
+                    icon: AppGlyph.globe,
+                    title: l10n.settingsLanguage,
+                    value: locale == null
+                        ? l10n.languageSystem
+                        : localeEndonym(locale),
+                    onTap: () => showAppSheet<void>(
+                      context: context,
+                      title: l10n.settingsLanguage,
+                      builder: (context) => Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final option in <Locale?>[
+                            null,
+                            ...supportedAppLocales,
+                          ])
+                            _ChoiceRow(
+                              title: option == null
+                                  ? l10n.languageSystem
+                                  : localeEndonym(option),
+                              selected: locale == option,
+                              onTap: () {
+                                ref.read(localeProvider.notifier).set(option);
+                                Navigator.pop(context);
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _LinkRow(
+                    icon: AppGlyph.sliders,
                     title: l10n.settingsAisleOrder,
-                    subtitle: l10n.settingsAisleOrderSubtitle,
+                    value: l10n.settingsAisleOrderSubtitle,
                     onTap: () => showAppSheet<void>(
                       context: context,
                       title: l10n.settingsAisleOrder,
                       subtitle: l10n.settingsAisleOrderNote,
-                      builder: (context) => const _AisleOrderCard(),
+                      builder: (_) => const _AisleOrderCard(),
                     ),
                   ),
                   _LinkRow(
-                    icon: FontAwesomeIcons.house,
-                    tile: const Color(0xFFFFEBD6),
-                    tint: const Color(0xFFA9520F),
-                    title: l10n.pantryTitle,
-                    subtitle: '${l10n.pantryCount(pantry)} · ${l10n.pantryNote}',
-                    onTap: () => context.push('/pantry'),
+                    icon: AppGlyph.bell,
+                    title: l10n.settingsReminders,
+                    value: reminder,
+                    onTap: () => showAppSheet<void>(
+                      context: context,
+                      title: l10n.settingsReminders,
+                      subtitle: l10n.useByReminderBody,
+                      builder: (sheetContext) => Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: FilledButton(
+                          onPressed: () async {
+                            await LocalNotifications.askPermission();
+                            if (sheetContext.mounted) {
+                              Navigator.pop(sheetContext);
+                            }
+                          },
+                          child: Text(l10n.settingsEnableReminders),
+                        ),
+                      ),
+                    ),
                   ),
                   _LinkRow(
-                    icon: FontAwesomeIcons.circlePlay,
-                    tile: const Color(0xFFDFF2E5),
-                    tint: const Color(0xFF2F7A45),
+                    icon: AppGlyph.chart,
+                    title: l10n.spendingTitle,
+                    onTap: () => context.push('/spending'),
+                  ),
+                  _LinkRow(
+                    icon: AppGlyph.sparkles,
                     title: l10n.settingsShowIntro,
-                    subtitle: l10n.appTagline,
                     onTap: () => showIntro(context),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: Insets.lg),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _signOut(context, ref),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
-                      foregroundColor: palette.accent,
-                      backgroundColor: palette.floating,
-                      side: BorderSide(color: palette.accent, width: 1.5),
-                      textStyle: AppText.body.copyWith(
-                        fontFamily: 'Manrope',
-                        fontWeight: FontWeight.w800,
-                      ),
+            heading(l10n.settingsAccount),
+            AppCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                children: [
+                  if (!deviceOnly)
+                    _LinkRow(
+                      icon: AppGlyph.users,
+                      title: l10n.joinAction,
+                      onTap: () => joinSharedList(context, ref),
                     ),
-                    icon: const FaIcon(
-                      FontAwesomeIcons.rightFromBracket,
-                      size: 15,
+                  ListTile(
+                    leading: const AppIcon(AppGlyph.user),
+                    title: Text(
+                      deviceOnly ? l10n.loginSubmit : l10n.settingsSignOut,
                     ),
-                    label: Text(l10n.settingsSignOut),
+                    onTap: deviceOnly
+                        ? () async {
+                            await clearHomeWidget();
+                            await ref
+                                .read(deviceOnlyProvider.notifier)
+                                .set(false);
+                          }
+                        : () => _signOut(context, ref),
                   ),
-                ),
-                const SizedBox(width: Insets.sm),
-                const Expanded(child: _DeleteAccountButton()),
-              ],
-            ),
-            const SizedBox(height: Insets.xl),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const ShopCookLogoBadge(size: 28),
-                const SizedBox(width: Insets.sm),
-                Text(
-                  l10n.appTitle,
-                  style: AppText.caption.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: palette.inkMuted,
-                  ),
-                ),
-              ],
+                  if (!deviceOnly) const _DeleteAccountButton(),
+                ],
+              ),
             ),
           ],
         ),
@@ -224,159 +233,59 @@ class _ProfileCard extends ConsumerWidget {
     final email = ref.watch(authRepositoryProvider).currentUser?.email ?? '';
     final initial = (name.isNotEmpty ? name : email).characters.firstOrNull;
 
+    final deviceOnly = ref.watch(accountUserIdProvider) == null;
     return AppCard(
-      padding: const EdgeInsets.all(Insets.lg),
-      shadowOpacity: 0.07,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.all(16),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF2FA77A), Color(0xFF17805B)],
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: palette.accentSoft,
+            foregroundColor: palette.onAccentSoft,
+            child: initial == null
+                ? AppIcon(AppGlyph.user, color: palette.onAccentSoft)
+                : Text(
+                    initial.toUpperCase(),
+                    style: AppText.title.copyWith(fontSize: 22),
                   ),
-                ),
-                child: initial == null
-                    ? const FaIcon(
-                        FontAwesomeIcons.user,
-                        size: 20,
-                        color: Color(0xFFFFFFFF),
-                      )
-                    : Text(
-                        initial.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFFFFFFF),
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name.isEmpty ? l10n.settingsYourNameNotSet : name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.title.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: palette.ink,
-                      ),
-                    ),
-                    Text(
-                      email.isEmpty ? l10n.settingsSignedIn : email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption.copyWith(color: palette.inkMuted),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () => askDisplayName(context, ref),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: Insets.md),
-                  textStyle: AppText.caption.copyWith(
-                    fontFamily: 'Manrope',
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                child: Text(l10n.settingsEdit),
-              ),
-            ],
           ),
-          const SizedBox(height: Insets.md),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: palette.accent.withValues(
-                alpha: palette.isDark ? 0.18 : 0.13,
-              ),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FaIcon(
-                  FontAwesomeIcons.shieldHalved,
-                  size: 15,
-                  color: palette.heroInk,
+                Text(
+                  name.isEmpty
+                      ? (email.isEmpty ? l10n.settingsYourNameNotSet : email)
+                      : name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.title,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    // Being honest about this matters: someone who signs in
-                    // on a new phone and finds it empty would otherwise
-                    // assume the app lost their data.
-                    l10n.settingsDeviceOnly,
-                    style: AppText.caption.copyWith(
-                      fontSize: 12,
-                      height: 1.45,
-                      color: palette.heroInk,
-                    ),
-                  ),
+                Text(
+                  deviceOnly ? l10n.authUseLocally : l10n.settingsSignedIn,
+                  style: AppText.caption.copyWith(color: palette.inkFaint),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A card with a small heading over its contents.
-class _Group extends StatelessWidget {
-  final String title;
-  final Widget child;
-
-  const _Group({required this.title, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(Insets.lg, 14, Insets.lg, Insets.md),
-      shadowOpacity: 0.07,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: AppText.body.copyWith(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: context.palette.ink,
-            ),
+          TextButton(
+            onPressed: () => askDisplayName(context, ref),
+            child: Text(l10n.settingsEdit),
           ),
-          const SizedBox(height: 10),
-          child,
         ],
       ),
     );
   }
 }
 
-/// One of the three looks, as a tile with its icon.
 class _ThemeTile extends StatelessWidget {
   final String label;
-  final FaIconData icon;
   final bool selected;
   final VoidCallback onTap;
 
   const _ThemeTile({
     required this.label,
-    required this.icon,
     required this.selected,
     required this.onTap,
   });
@@ -384,60 +293,19 @@ class _ThemeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final fg = selected ? palette.heroInk : palette.ink;
-
     return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: selected
-            ? palette.accent.withValues(alpha: palette.isDark ? 0.16 : 0.07)
-            : palette.sunken.withValues(alpha: 0.6),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: selected ? palette.accent : Colors.transparent,
-            width: 2,
-          ),
+      selected: selected,
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          backgroundColor: selected ? palette.card : Colors.transparent,
+          foregroundColor: selected ? palette.ink : palette.inkMuted,
+          minimumSize: const Size(0, 38),
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: AppText.caption.copyWith(fontWeight: FontWeight.w600),
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: SizedBox(
-            height: 84,
-            child: Stack(
-              children: [
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FaIcon(icon, size: 20, color: fg),
-                      const SizedBox(height: 6),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.caption.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: fg,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (selected)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: _Tick(size: 20),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        child: Text(label, textAlign: TextAlign.center),
       ),
     );
   }
@@ -469,13 +337,11 @@ class _Tick extends StatelessWidget {
 /// A row in a single-choice list, with a round tick at its end.
 class _ChoiceRow extends StatelessWidget {
   final String title;
-  final String? subtitle;
   final bool selected;
   final VoidCallback onTap;
 
   const _ChoiceRow({
     required this.title,
-    this.subtitle,
     required this.selected,
     required this.onTap,
   });
@@ -498,25 +364,12 @@ class _ChoiceRow extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: AppText.body.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: palette.ink,
-                        ),
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          style: AppText.caption.copyWith(
-                            fontSize: 12,
-                            color: palette.inkMuted,
-                          ),
-                        ),
-                    ],
+                  child: Text(
+                    title,
+                    style: AppText.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: palette.ink,
+                    ),
                   ),
                 ),
                 const SizedBox(width: Insets.md),
@@ -540,86 +393,56 @@ class _ChoiceRow extends StatelessWidget {
   }
 }
 
-/// A row that leads somewhere, behind a pastel icon tile.
 class _LinkRow extends StatelessWidget {
-  final FaIconData icon;
-  final Color tile;
-  final Color tint;
+  final AppGlyph icon;
   final String title;
-  final String subtitle;
+  final String? value;
   final VoidCallback onTap;
 
   const _LinkRow({
     required this.icon,
-    required this.tile,
-    required this.tint,
     required this.title,
-    required this.subtitle,
+    this.value,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-
     return InkWell(
-      borderRadius: BorderRadius.circular(Radii.chip),
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 60),
+        constraints: const BoxConstraints(minHeight: 64),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 36,
+                height: 36,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: palette.isDark
-                      ? Color.alphaBlend(
-                          tint.withValues(alpha: 0.3),
-                          palette.card,
-                        )
-                      : tile,
-                  borderRadius: BorderRadius.circular(14),
+                  color: palette.sunken,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: FaIcon(
-                  icon,
-                  size: 17,
-                  color: palette.isDark ? palette.ink : tint,
+                child: AppIcon(icon, color: palette.ink),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Text(title, style: AppText.bodyLarge)),
+              if (value != null) ...[
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    value!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: AppText.caption.copyWith(color: palette.inkFaint),
+                  ),
                 ),
-              ),
-              const SizedBox(width: Insets.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppText.body.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: palette.ink,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption.copyWith(
-                        fontSize: 12,
-                        color: palette.inkMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Insets.sm),
-              FaIcon(
-                FontAwesomeIcons.chevronRight,
-                size: 13,
-                color: palette.inkMuted,
-              ),
+              ],
+              const SizedBox(width: 8),
+              AppIcon(AppGlyph.chevron, color: palette.inkFaint),
             ],
           ),
         ),
@@ -628,13 +451,6 @@ class _LinkRow extends StatelessWidget {
   }
 }
 
-/// Deleting the account, which Google Play requires any app with accounts
-/// to offer from inside the app.
-///
-/// The progress shows in the button rather than in a dialog: deleting ends
-/// the session, which sends the router to the login screen, and a dialog
-/// still open at that moment took the new page down with it when it closed,
-/// leaving a black screen.
 class _DeleteAccountButton extends ConsumerStatefulWidget {
   const _DeleteAccountButton();
 
@@ -687,24 +503,18 @@ class _DeleteAccountButtonState extends ConsumerState<_DeleteAccountButton> {
   Widget build(BuildContext context) {
     final error = Theme.of(context).colorScheme.error;
 
-    return TextButton.icon(
-      onPressed: _busy ? null : _delete,
-      style: TextButton.styleFrom(
-        foregroundColor: error,
-        minimumSize: const Size.fromHeight(50),
-        textStyle: AppText.body.copyWith(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      icon: _busy
-          ? SizedBox(
-              width: 14,
-              height: 14,
+    return ListTile(
+      leading: _busy
+          ? SizedBox.square(
+              dimension: 20,
               child: CircularProgressIndicator(strokeWidth: 2, color: error),
             )
-          : const FaIcon(FontAwesomeIcons.userXmark, size: 14),
-      label: Text(context.l10n.settingsDeleteAccount),
+          : AppIcon(AppGlyph.trash, color: error),
+      title: Text(
+        context.l10n.settingsDeleteAccount,
+        style: TextStyle(color: error),
+      ),
+      onTap: _busy ? null : _delete,
     );
   }
 }

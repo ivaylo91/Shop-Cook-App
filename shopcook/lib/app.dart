@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthChangeEvent, AuthState;
 
 import 'core/design.dart';
 import 'core/localization.dart';
@@ -13,6 +15,8 @@ import 'l10n/app_localizations.dart';
 import 'data/local/database.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/register_screen.dart';
+import 'features/auth/reset_password_screen.dart';
+import 'features/onboarding/intro.dart';
 import 'features/cooking/cooking_mode_screen.dart';
 import 'features/meals/meal_detail_screen.dart';
 import 'features/pantry/pantry_screen.dart';
@@ -28,30 +32,44 @@ import 'features/shopping/shopping_mode_screen.dart';
 import 'features/shopping_lists/list_detail_screen.dart';
 import 'features/shopping_lists/lists_screen.dart';
 
-const _authRoutes = {'/login', '/register'};
+const _authRoutes = {'/intro', '/login', '/register', '/reset-password'};
 
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authRepositoryProvider);
   final refresh = GoRouterRefreshStream(auth.authStateChanges);
   ref.onDispose(refresh.dispose);
+  ref.listen(deviceOnlyProvider, (_, _) => refresh.sessionChanged());
 
   return GoRouter(
     initialLocation: '/lists',
     refreshListenable: refresh,
     redirect: (context, state) {
-      // An app link (the home screen widget's) is never a page itself;
-      // whoever handles it navigates from the lists.
-      if (state.uri.scheme == 'shopcook') return '/lists';
-      // The session is restored from local storage at startup, so a
-      // returning user is not bounced to login merely for being offline.
+      final path = state.matchedLocation;
       final signedIn = auth.currentSession != null;
-      final headingToAuth = _authRoutes.contains(state.matchedLocation);
-
-      if (!signedIn) return headingToAuth ? null : '/login';
-      if (headingToAuth) return '/lists';
+      final canUseApp = signedIn || ref.read(deviceOnlyProvider);
+      final headingToAuth = _authRoutes.contains(path);
+      if (signedIn && refresh.recoveringPassword) {
+        return path == '/reset-password' ? null : '/reset-password';
+      }
+      if (!canUseApp) {
+        if (headingToAuth && path != '/reset-password') return null;
+        final seenIntro =
+            ref.read(sharedPreferencesProvider).getBool(introSeenKey) ?? false;
+        return seenIntro ? '/login' : '/intro';
+      }
+      if (headingToAuth || state.uri.scheme == 'shopcook') return '/lists';
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/intro',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) =>
+            ResetPasswordScreen(onSaved: refresh.passwordSaved),
+      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/register',
@@ -89,8 +107,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/settings',
-                builder: (context, state) => const SettingsScreen(),
+                path: '/pantry',
+                builder: (context, state) => const PantryScreen(),
               ),
             ],
           ),
@@ -140,8 +158,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SpendingScreen(),
       ),
       GoRoute(
-        path: '/pantry',
-        builder: (context, state) => const PantryScreen(),
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
         path: '/recipe',
@@ -155,10 +173,24 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// Bridges a stream to the Listenable go_router wants, so navigation
 /// re-evaluates the moment auth state changes.
 class GoRouterRefreshStream extends ChangeNotifier {
-  late final StreamSubscription<dynamic> _subscription;
+  late final StreamSubscription<AuthState> _subscription;
+  bool recoveringPassword = false;
 
-  GoRouterRefreshStream(Stream<dynamic> stream) {
-    _subscription = stream.asBroadcastStream().listen((_) => notifyListeners());
+  GoRouterRefreshStream(Stream<AuthState> stream) {
+    _subscription = stream.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) {
+        recoveringPassword = true;
+      }
+      if (state.event == AuthChangeEvent.signedOut) recoveringPassword = false;
+      notifyListeners();
+    }, onError: (Object _) => notifyListeners());
+  }
+
+  void sessionChanged() => notifyListeners();
+
+  void passwordSaved() {
+    recoveringPassword = false;
+    notifyListeners();
   }
 
   @override
@@ -174,6 +206,7 @@ class ShopCookApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => context.l10n.appTitle,
       theme: buildAppTheme(Brightness.light),
       darkTheme: buildAppTheme(Brightness.dark),

@@ -140,7 +140,7 @@
   "shopDoneTitle": "Shopping done",
   "shopDoneMessage": "{count, plural, =1{The one thing on your list is in the basket.} other{All {count} items are in the basket. Time to cook.}}",
   "@shopDoneMessage": { "placeholders": { "count": { "type": "int" } } },
-  "progressPickedUp": "{done} of {total} picked up",
+  "progressPickedUp": "{done} of {total} in the basket",
   "@progressPickedUp": { "placeholders": { "done": { "type": "int" }, "total": { "type": "int" } } },
 
   "composerAdd": "Add",
@@ -273,7 +273,7 @@
   "joinAction": "Join",
   "joinBadCode": "That code didn’t work. It may have expired — ask for a new one.",
   "introShopTitle": "Walk the shop once",
-  "introShopBody": "Add items in one line — “2 kg potatoes”. In the shop your list is sorted by aisle, so nothing sends you back.",
+  "introShopBody": "Add items the way you say them — “2 kg potatoes”. In the shop your list is sorted by aisle, so nothing sends you back.",
   "introCookTitle": "Plan meals, then cook them",
   "introCookBody": "Put a meal on a list, save its recipe from any site, and cook from it step by step, with timers.",
   "introShareTitle": "Share a list",
@@ -295,7 +295,7 @@
   "spendingEmptyTitle": "Nothing to add up yet",
   "spendingEmptyMessage": "Give items a price from their menu and tick them as you buy them. What you spend shows up here, month by month.",
   "planShopWeek": "Shop for the week",
-  "planShopWeekShort": "Shop",
+  "planShopWeekShort": "Shop week",
   "planShopWeekPick": "Which list should it all go on?",
   "planShopWeekNothing": "Nothing is planned for the next 7 days.",
   "planShopWeekAllThere": "Everything this week’s meals need is already on {list}.",
@@ -391,7 +391,7 @@
   "@cookModeServings": {"placeholders": {"servings": {"type": "String"}}},
   "cookModeMinutes": "{minutes} min",
   "@cookModeMinutes": {"placeholders": {"minutes": {"type": "int"}}},
-  "cookModeNext": "Next",
+  "cookModeNext": "Next step",
   "cookModeBack": "Back",
   "cookModeStartCooking": "Start cooking",
   "cookModeDone": "Done",
@@ -492,8 +492,8 @@
   "heroItemsLeft": "{name}: {count, plural, =0{all picked} =1{1 item} other{{count} items}}",
   "@heroItemsLeft": {"placeholders":{"name":{"type":"String"},"count":{"type":"int"}}},
   "homeMoreAisles": "More",
-  "libraryImportTitle": "Save a recipe from YouTube or a website",
-  "libraryImportSubtitle": "Its ingredients go straight onto your list.",
+  "libraryImportTitle": "Save from YouTube or any site",
+  "libraryImportSubtitle": "Its ingredients go straight onto your list",
   "libraryPasteLink": "Paste a link",
   "libraryImportAction": "Save",
   "libraryFilterAll": "All · {count}",
@@ -509,9 +509,89 @@
   "@mealIngredientCount": {"placeholders":{"count":{"type":"int"}}},
   "mealPlannedBadge": "Planned: {day}",
   "@mealPlannedBadge": {"placeholders":{"day":{"type":"String"}}},
-  "mealTickWhatYouHave": "Tick what you have",
+  "mealTickWhatYouHave": "Tick what you already have — the rest goes on the list",
   "settingsEdit": "Edit",
   "settingsAisleOrderSubtitle": "Sort them like your own shop",
   "loginHeadline1": "Shop smart.",
-  "loginHeadline2": "Cook happy."
+  "loginHeadline2": "Cook happy.",
+  "navHome": "Home",
+  "homeNextShop": "Next shop",
+  "homeTonight": "Tonight",
+  "homeCook": "Cook",
+  "homeGoodMorning": "Good morning",
+  "homeGoodAfternoon": "Good afternoon",
+  "homeGoodEvening": "Good evening",
+  "homeShopAisles": "{count, plural, =1{1 aisle} other{{count} aisles}}",
+  "@homeShopAisles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeShopMeals": "{count, plural, =1{1 meal} other{{count} meals}}",
+  "@homeShopMeals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingTitle": "Shopping",
+  "shopLeftCount": "{count} left",
+  "@shopLeftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopFindCount": "{count} to find",
+  "@shopFindCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopBasketTotal": "of {total} in the basket",
+  "@shopBasketTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "listGroupAisle": "By aisle",
+  "listGroupMeal": "By meal",
+  "listGroupName": "A–Z",
+  "listSharedWith": "Shared with {name}",
+  "@listSharedWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planThisWeek": "This week",
+  "pantryDescription": "What’s already in your kitchen. Tap a thing to set a use-by date.",
+  "pantryUseSoon": "Use soon",
+  "pantryCookWithThese": "Cook with these",
+  "settingsPreferences": "Preferences",
+  "settingsAccount": "Account",
+  "settingsReminders": "Reminders",
+  "authWelcome": "Welcome back",
+  "authForgotPassword": "Forgot password?",
+  "authResetSent": "If there’s an account for that email, a reset link is on its way.",
+  "authUseLocally": "Use on this phone only",
+  "authOr": "or",
+  "introHaveAccount": "I already have an account",
+  "introExampleItem": "2 kg potatoes",
+  "introExampleAisle": "Produce · aisle 1",
+  "mealOnList": "On list",
+  "cookModeVoiceHint": "Tap to say “next” or “back”",
+  "authSharingRequiresAccount": "Sign in to share or join lists.",
+  "authResetTitle": "Choose a new password",
+  "authResetSave": "Save password",
+  "settingsEnableReminders": "Allow notifications"
 }

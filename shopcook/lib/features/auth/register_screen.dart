@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/design.dart';
 import '../../core/localization.dart';
 import '../../core/providers.dart';
+import '../../core/ui/ui.dart';
 import '../../data/repositories/auth_repository.dart';
 import 'auth_scaffold.dart';
 
@@ -27,6 +28,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   bool _busy = false;
   bool _showPassword = false;
+  bool _showConfirmation = false;
   String? _emailError;
   String? _passwordError;
   String? _confirmError;
@@ -115,12 +117,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     return AuthScaffold(
       title: l10n.registerTitle,
+      onBack: () => context.canPop() ? context.pop() : context.go('/login'),
       subtitle: l10n.registerSubtitle,
       form: [
         AuthField(
           controller: _email,
           label: l10n.authEmail,
-          icon: FontAwesomeIcons.envelope,
+          icon: AppGlyph.email,
+          autofillHints: const [AutofillHints.email],
           keyboardType: TextInputType.emailAddress,
           errorText: _emailError,
           onChanged: _clearErrors,
@@ -128,15 +132,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         AuthField(
           controller: _password,
           label: l10n.authPassword,
-          icon: FontAwesomeIcons.lock,
+          icon: AppGlyph.lock,
+          autofillHints: const [AutofillHints.newPassword],
           obscure: !_showPassword,
           errorText: _passwordError,
           onChanged: _clearErrors,
           suffix: IconButton(
-            icon: FaIcon(
-              _showPassword ? FontAwesomeIcons.eyeSlash : FontAwesomeIcons.eye,
-              size: 15,
-            ),
+            icon: AppIcon(_showPassword ? AppGlyph.eyeOff : AppGlyph.eye),
             tooltip: _showPassword
                 ? l10n.authHidePassword
                 : l10n.authShowPassword,
@@ -146,12 +148,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         AuthField(
           controller: _confirm,
           label: l10n.authConfirmPassword,
-          icon: FontAwesomeIcons.lock,
-          obscure: !_showPassword,
+          icon: AppGlyph.lock,
+          autofillHints: const [AutofillHints.newPassword],
+          obscure: !_showConfirmation,
           errorText: _confirmError,
           textInputAction: TextInputAction.done,
           onSubmitted: _submit,
           onChanged: _clearErrors,
+          suffix: IconButton(
+            icon: AppIcon(_showConfirmation ? AppGlyph.eyeOff : AppGlyph.eye),
+            tooltip: _showConfirmation
+                ? l10n.authHidePassword
+                : l10n.authShowPassword,
+            onPressed: () =>
+                setState(() => _showConfirmation = !_showConfirmation),
+          ),
         ),
         if (_formError != null) ...[
           _Banner(
@@ -176,8 +187,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
       ],
       below: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               l10n.registerHaveAccount,

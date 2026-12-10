@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../core/design.dart';
+import '../../core/ui/illustration.dart';
 
 /// A recipe's picture, or a quiet placeholder when there is none or it fails
 /// to load.
@@ -14,6 +15,8 @@ class RecipeThumbnail extends StatelessWidget {
   final double width;
   final double height;
   final double radius;
+  final Art? fallbackArt;
+  final Color? fallbackColor;
 
   const RecipeThumbnail({
     super.key,
@@ -22,6 +25,8 @@ class RecipeThumbnail extends StatelessWidget {
     this.width = 96,
     this.height = 72,
     this.radius = Radii.chip,
+    this.fallbackArt,
+    this.fallbackColor,
   });
 
   @override
@@ -31,14 +36,16 @@ class RecipeThumbnail extends StatelessWidget {
     final fallback = Container(
       width: width,
       height: height,
-      color: palette.sunken,
+      color: fallbackColor ?? palette.sunken,
       // FaIcon has no box of its own; without this it sits in the corner.
       alignment: Alignment.center,
-      child: FaIcon(
-        isVideo ? FontAwesomeIcons.play : FontAwesomeIcons.fileLines,
-        size: 18,
-        color: palette.inkFaint,
-      ),
+      child: fallbackArt != null
+          ? Illustration(fallbackArt!, size: height - 20)
+          : FaIcon(
+              isVideo ? FontAwesomeIcons.play : FontAwesomeIcons.fileLines,
+              size: 18,
+              color: palette.inkFaint,
+            ),
     );
 
     return ClipRRect(

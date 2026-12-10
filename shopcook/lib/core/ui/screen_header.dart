@@ -3,24 +3,27 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../design.dart';
 import 'press_scale.dart';
+import 'app_icon.dart';
 
 /// A round 44 dp button floating on the ground: back, search, plan.
 ///
 /// White and nearly opaque, so it reads as something to press rather than
 /// as part of the page behind it.
 class RoundIconButton extends StatelessWidget {
-  final FaIconData icon;
+  final FaIconData? icon;
+  final AppGlyph? glyph;
   final String tooltip;
   final VoidCallback? onPressed;
   final double size;
 
   const RoundIconButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.glyph,
     required this.tooltip,
     required this.onPressed,
     this.size = 44,
-  });
+  }) : assert(icon != null || glyph != null);
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +51,9 @@ class RoundIconButton extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: palette.shadow(palette.accent, opacity: 0.08),
                 ),
-                child: FaIcon(icon, size: 17, color: palette.ink),
+                child: glyph == null
+                    ? FaIcon(icon, size: 17, color: palette.ink)
+                    : AppIcon(glyph!, color: palette.ink),
               ),
             ),
           ),
@@ -58,25 +63,25 @@ class RoundIconButton extends StatelessWidget {
   }
 }
 
-/// The top of a tab or a detail page: a centred title between round
-/// buttons, in place of a Material app bar.
-///
-/// The two sides are kept the same width, so the title stays centred on
-/// the screen whatever sits either side of it.
+/// A screen title with optional back navigation, subtitle, and actions.
 class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
+  final String? subtitle;
   final List<Widget> leading;
   final List<Widget> trailing;
-
-  /// Shows a back button first when the page was pushed.
   final bool back;
+  final bool display;
+  final AppGlyph backGlyph;
 
   const ScreenHeader({
     super.key,
     required this.title,
+    this.subtitle,
     this.leading = const [],
     this.trailing = const [],
     this.back = false,
+    this.display = false,
+    this.backGlyph = AppGlyph.back,
   });
 
   @override
@@ -85,61 +90,49 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final start = [
-      if (back)
-        RoundIconButton(
-          icon: FontAwesomeIcons.chevronLeft,
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => Navigator.maybePop(context),
-        ),
-      ...leading,
-    ];
-    final sides = start.length > trailing.length
-        ? start.length
-        : trailing.length;
-    final sideWidth = sides * 44.0 + (sides > 1 ? (sides - 1) * Insets.sm : 0);
-
-    Widget side(List<Widget> buttons, MainAxisAlignment align) => SizedBox(
-      width: sideWidth,
-      child: Row(
-        mainAxisAlignment: align,
-        children: [
-          for (final (i, b) in buttons.indexed) ...[
-            if (i > 0) const SizedBox(width: Insets.sm),
-            b,
-          ],
-        ],
-      ),
-    );
-
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Insets.lg,
-          Insets.lg,
-          Insets.lg,
-          Insets.xs,
-        ),
+        padding: EdgeInsetsDirectional.fromSTEB(back ? 4 : 16, 0, 8, 0),
         child: Row(
           children: [
-            side(start, MainAxisAlignment.start),
-            const SizedBox(width: Insets.sm),
+            if (back)
+              IconButton(
+                icon: AppIcon(backGlyph, color: palette.ink),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => Navigator.maybePop(context),
+              ),
+            ...leading,
+            if (back || leading.isNotEmpty) const SizedBox(width: 4),
             Expanded(
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.title.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: palette.ink,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        (display
+                                ? AppText.displayMedium
+                                : AppText.title.copyWith(
+                                    fontSize: 22,
+                                    height: 28 / 22,
+                                  ))
+                            .copyWith(color: palette.ink),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption.copyWith(color: palette.inkFaint),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(width: Insets.sm),
-            side(trailing, MainAxisAlignment.end),
+            ...trailing,
           ],
         ),
       ),

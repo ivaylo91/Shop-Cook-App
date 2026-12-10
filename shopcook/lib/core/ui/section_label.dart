@@ -16,6 +16,8 @@ class SectionLabel extends StatelessWidget {
   /// noise on a section that only appears when it has contents.
   final int? count;
   final Color? color;
+  final Color? tile;
+  final String? countLabel;
 
   /// An affordance at the end of the row — a collapse chevron, a "clear"
   /// button.
@@ -29,6 +31,8 @@ class SectionLabel extends StatelessWidget {
     required this.icon,
     required this.label,
     this.count,
+    this.countLabel,
+    this.tile,
     this.color,
     this.trailing,
     this.art,
@@ -42,14 +46,12 @@ class SectionLabel extends StatelessWidget {
     return Row(
       children: [
         if (art != null)
-          Container(
-            padding: const EdgeInsets.all(Insets.xs),
-            decoration: BoxDecoration(
-              color: palette.glass,
-              borderRadius: BorderRadius.circular(Radii.chip),
-              border: Border.all(color: palette.glassEdge),
-            ),
-            child: Illustration(art!, size: 36),
+          IllustrationTile(
+            art!,
+            size: 40,
+            imageSize: 34,
+            radius: 12,
+            color: tile ?? palette.sunken,
           )
         else
           Container(
@@ -68,12 +70,9 @@ class SectionLabel extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        if (count != null) ...[
+        if (countLabel != null || count != null) ...[
           const SizedBox(width: Insets.sm),
-          Text(
-            '$count',
-            style: AppText.caption.copyWith(color: palette.inkFaint),
-          ),
+          CountPill(label: countLabel ?? '$count'),
         ],
         if (trailing != null) ...[const SizedBox(width: Insets.xs), trailing!],
       ],
@@ -100,15 +99,12 @@ class CountPill extends StatelessWidget {
         vertical: Insets.xs,
       ),
       decoration: BoxDecoration(
-        color: tint.withValues(alpha: palette.isDark ? 0.20 : 0.12),
+        color: color == null ? palette.sunken : palette.wash(tint, 0.14),
         borderRadius: BorderRadius.circular(Radii.pill),
       ),
       child: Text(
         label,
-        style: AppText.caption.copyWith(
-          color: tint,
-          fontWeight: FontWeight.w600,
-        ),
+        style: AppText.caption.copyWith(color: color ?? palette.inkMuted),
       ),
     );
   }

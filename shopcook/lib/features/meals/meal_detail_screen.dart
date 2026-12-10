@@ -9,6 +9,7 @@ import '../../core/localization.dart';
 import '../../core/providers.dart';
 import '../../core/ui/ui.dart';
 import '../../data/local/database.dart';
+import '../../data/repositories/recipe_repository.dart';
 import '../../data/repositories/shopping_list_repository.dart';
 import '../../core/money.dart';
 import '../products/item_composer.dart';
@@ -44,299 +45,343 @@ class MealDetailScreen extends ConsumerWidget {
     final recipes = recipesAsync.valueOrNull ?? const <Recipe>[];
     final first = recipes.firstOrNull;
     final products = productsAsync.valueOrNull;
+    final details = RecipeRepository.decodeDetails(first?.details);
+    final listName = ref.watch(_mealListNameProvider(listId)).valueOrNull;
+    final host = first == null
+        ? ''
+        : (Uri.tryParse(first.sourceUrl)?.host ?? '');
 
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: ScreenHeader(
-          title: l10n.mealScreenTitle,
-          back: true,
-          trailing: [
-            RoundIconButton(
-              icon: FontAwesomeIcons.magnifyingGlass,
-              tooltip: l10n.mealFindRecipe,
-              onPressed: () => context.push(
-                '/list/$listId/meal/${meal.id}/search',
-                extra: meal,
-              ),
-            ),
-            RoundIconButton(
-              icon: meal.plannedFor == null
-                  ? FontAwesomeIcons.calendarPlus
-                  : FontAwesomeIcons.calendarCheck,
-              tooltip: meal.plannedFor == null
-                  ? l10n.mealPlanDay
-                  : l10n.mealPlannedFor(
-                      DateFormat('EEE d MMM', locale).format(meal.plannedFor!),
-                    ),
-              onPressed: () => _plan(context, ref, meal),
-            ),
-          ],
-        ),
         body: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  Insets.lg,
-                  Insets.sm,
-                  Insets.lg,
-                  Insets.xl,
-                ),
+                padding: EdgeInsets.zero,
                 children: [
-                  _MealPicture(recipe: first),
-                  const SizedBox(height: 14),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              meal.name,
-                              style: AppText.title.copyWith(
-                                fontSize: 22,
-                                height: 1.2,
-                                fontWeight: FontWeight.w800,
-                                color: palette.ink,
+                  ColoredBox(
+                    color: palette.saffronSoft,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _MealPicture(recipe: first),
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            child: Container(
+                              height: 18,
+                              decoration: BoxDecoration(
+                                color: palette.surface,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(Radii.hero),
+                                ),
                               ),
                             ),
-                            const SizedBox(height: Insets.xs),
-                            Row(
-                              children: [
-                                if (first != null) ...[
-                                  FaIcon(
-                                    first.sourceType == RecipeSourceType.video
-                                        ? FontAwesomeIcons.youtube
-                                        : FontAwesomeIcons.globe,
-                                    size: 12,
-                                    color:
-                                        first.sourceType ==
-                                            RecipeSourceType.video
-                                        ? const Color(0xFFD93025)
-                                        : palette.inkMuted,
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                Flexible(
-                                  child: Text(
-                                    [
-                                      if (first != null)
-                                        first.sourceType ==
-                                                RecipeSourceType.video
-                                            ? l10n.recipeSourceVideo
-                                            : l10n.recipeSourceWeb,
-                                      if (products != null &&
-                                          products.isNotEmpty)
-                                        l10n.mealIngredientCount(
-                                          products.length,
-                                        ),
-                                    ].join(' · '),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppText.caption.copyWith(
-                                      color: palette.inkMuted,
-                                    ),
-                                  ),
+                          ),
+                          PositionedDirectional(
+                            start: 16,
+                            top: 8,
+                            child: RoundIconButton(
+                              glyph: AppGlyph.back,
+                              size: 48,
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).backButtonTooltip,
+                              onPressed: () => Navigator.maybePop(context),
+                            ),
+                          ),
+                          PositionedDirectional(
+                            end: 16,
+                            top: 8,
+                            child: Material(
+                              shape: const CircleBorder(),
+                              color: palette.card,
+                              child: PopupMenuButton<String>(
+                                icon: AppIcon(
+                                  AppGlyph.more,
+                                  color: palette.ink,
                                 ),
-                              ],
+                                onSelected: (action) {
+                                  switch (action) {
+                                    case 'find':
+                                      context.push(
+                                        '/list/$listId/meal/${meal.id}/search',
+                                        extra: meal,
+                                      );
+                                    case 'plan':
+                                      _plan(context, ref, meal);
+                                    case 'import':
+                                      importIngredients(
+                                        context,
+                                        ref,
+                                        recipeUrl: first!.sourceUrl,
+                                        listId: listId,
+                                        mealId: meal.id,
+                                      );
+                                    case 'photo':
+                                      importIngredientsFromPhoto(
+                                        context,
+                                        ref,
+                                        listId: listId,
+                                        mealId: meal.id,
+                                      );
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                    value: 'find',
+                                    child: Text(l10n.mealFindRecipe),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'plan',
+                                    child: Text(l10n.mealPlanDay),
+                                  ),
+                                  if (first != null)
+                                    PopupMenuItem(
+                                      value: 'import',
+                                      child: Text(l10n.recipeImport),
+                                    ),
+                                  if (photoImportEnabled)
+                                    PopupMenuItem(
+                                      value: 'photo',
+                                      child: Text(l10n.mealFromPhoto),
+                                    ),
+                                ],
+                              ),
                             ),
-                          ],
-                        ),
-                      ),
-                      if (meal.plannedFor != null) ...[
-                        const SizedBox(width: Insets.sm),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Insets.md,
-                            vertical: 6,
                           ),
-                          decoration: BoxDecoration(
-                            color: palette.accent.withValues(
-                              alpha: palette.isDark ? 0.22 : 0.14,
-                            ),
-                            borderRadius: BorderRadius.circular(Radii.chip),
-                          ),
-                          child: Text(
-                            l10n.mealPlannedBadge(
-                              DateFormat(
-                                'EEEE',
-                                locale,
-                              ).format(meal.plannedFor!),
-                            ),
-                            style: AppText.caption.copyWith(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: palette.heroInk,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (first != null) ...[
-                    const SizedBox(height: 14),
-                    // The one thing this page is for, once a recipe is on
-                    // it: its ingredients onto the list.
-                    PressScale(
-                      child: FilledButton.icon(
-                        onPressed: () => importIngredients(
-                          context,
-                          ref,
-                          recipeUrl: first.sourceUrl,
-                          listId: listId,
-                          mealId: meal.id,
-                        ),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                          elevation: 0,
-                          shadowColor: palette.accent.withValues(alpha: 0.3),
-                        ),
-                        icon: const FaIcon(
-                          FontAwesomeIcons.fileImport,
-                          size: 15,
-                        ),
-                        label: Text(
-                          l10n.recipeImport,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        ],
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 2),
-                          child: Text(
-                            l10n.mealIngredients,
-                            style: AppText.title.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: palette.ink,
-                            ),
-                          ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          children: [
+                            if (meal.plannedFor case final day?)
+                              ActionChip(
+                                avatar: AppIcon(
+                                  AppGlyph.calendar,
+                                  color: palette.onAccentSoft,
+                                ),
+                                label: Text(
+                                  DateFormat('EEE d MMM', locale).format(day),
+                                ),
+                                onPressed: () => _plan(context, ref, meal),
+                                side: BorderSide.none,
+                                backgroundColor: palette.accentSoft,
+                                labelStyle: AppText.caption.copyWith(
+                                  color: palette.onAccentSoft,
+                                ),
+                              ),
+                            if (listName != null)
+                              Text(
+                                listName,
+                                style: AppText.caption.copyWith(
+                                  color: palette.inkFaint,
+                                ),
+                              ),
+                          ],
                         ),
-                      ),
-                      // A recipe on paper: the cookbook on the shelf, a card
-                      // from grandma.
-                      if (photoImportEnabled)
-                        TextButton.icon(
-                          onPressed: () => importIngredientsFromPhoto(
-                            context,
-                            ref,
-                            listId: listId,
-                            mealId: meal.id,
+                        const SizedBox(height: 12),
+                        Text(
+                          meal.name,
+                          style: AppText.display.copyWith(color: palette.ink),
+                        ),
+                        if (first != null) ...[
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 14,
+                            runSpacing: 4,
+                            children: [
+                              if (details != null && details.minutes > 0)
+                                _MealFact(
+                                  icon: AppGlyph.clock,
+                                  label: l10n.cookModeMinutes(details.minutes),
+                                ),
+                              if (details != null &&
+                                  details.servings.isNotEmpty)
+                                _MealFact(
+                                  icon: AppGlyph.users,
+                                  label: l10n.cookModeServings(
+                                    details.servings,
+                                  ),
+                                ),
+                              if (host.isNotEmpty)
+                                _MealFact(icon: AppGlyph.link, label: host),
+                            ],
                           ),
-                          icon: const FaIcon(FontAwesomeIcons.camera, size: 13),
-                          label: Text(l10n.mealFromPhoto),
-                        )
-                      else if (products != null && products.isNotEmpty)
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: () =>
+                                      context.push('/cook', extra: first),
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(56),
+                                  ),
+                                  icon: AppIcon(
+                                    AppGlyph.flame,
+                                    color: palette.onAccent,
+                                  ),
+                                  label: Text(
+                                    l10n.cookModeStartCooking,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              OutlinedButton(
+                                onPressed: () =>
+                                    context.push('/recipe', extra: first),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 56),
+                                ),
+                                child: Text(l10n.mealRecipe),
+                              ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        Text(
+                          [
+                            l10n.mealIngredients,
+                            if (products != null) '${products.length}',
+                          ].join(' · '),
+                          style: AppText.title.copyWith(fontSize: 22),
+                        ),
                         Text(
                           l10n.mealTickWhatYouHave,
                           style: AppText.caption.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: palette.accent,
+                            color: palette.inkFaint,
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  productsAsync.when(
-                    loading: () => const SkeletonRows(count: 3),
-                    error: (_, __) => ErrorState(
-                      title: l10n.mealIngredientsError,
-                      onRetry: () =>
-                          ref.invalidate(_mealProductsProvider(meal.id)),
-                    ),
-                    data: (products) {
-                      if (products.isEmpty) {
-                        return InlineNote(message: l10n.mealIngredientsEmpty);
-                      }
-                      return Column(
-                        children: [
-                          for (final product in products) ...[
-                            _IngredientCard(
-                              key: ValueKey(product.id),
-                              product: product,
-                              details: [
-                                '${product.quantity} ${product.unit}'.trim(),
-                                if (product.price != null)
-                                  context.money(product.price!),
-                                ?changedByLabel(
-                                  context,
-                                  product,
-                                  names:
-                                      ref
-                                          .watch(
-                                            memberNamesProvider(product.listId),
-                                          )
-                                          .valueOrNull ??
-                                      const {},
-                                  me: ref.watch(currentUserIdProvider),
-                                ),
-                              ].where((part) => part.isNotEmpty).join(' · '),
-                              onToggle: (value) => ref
-                                  .read(shoppingListRepositoryProvider)
-                                  .toggleProductChecked(product.id, value),
-                              onOpen: () =>
-                                  _openItemSheet(context, ref, product),
+                        const SizedBox(height: 16),
+                        productsAsync.when(
+                          loading: () => const SkeletonRows(count: 3),
+                          error: (_, __) => ErrorState(
+                            title: l10n.mealIngredientsError,
+                            onRetry: () =>
+                                ref.invalidate(_mealProductsProvider(meal.id)),
+                          ),
+                          data: (products) {
+                            if (products.isEmpty) {
+                              return InlineNote(
+                                message: l10n.mealIngredientsEmpty,
+                              );
+                            }
+                            return AppCardList(
+                              showDividers: false,
+                              children: [
+                                for (final product in products)
+                                  ProductRow(
+                                    key: ValueKey(product.id),
+                                    name: product.name,
+                                    amount:
+                                        '${product.quantity} ${product.unit}'
+                                            .trim(),
+                                    details: [
+                                      product.isChecked
+                                          ? l10n.pantryTitle
+                                          : l10n.mealOnList,
+                                      if (product.price != null)
+                                        context.money(product.price!),
+                                      ?changedByLabel(
+                                        context,
+                                        product,
+                                        names:
+                                            ref
+                                                .watch(
+                                                  memberNamesProvider(
+                                                    product.listId,
+                                                  ),
+                                                )
+                                                .valueOrNull ??
+                                            const {},
+                                        me: ref.watch(currentUserIdProvider),
+                                      ),
+                                    ].join(' · '),
+                                    onToggle: (value) => ref
+                                        .read(shoppingListRepositoryProvider)
+                                        .toggleProductChecked(
+                                          product.id,
+                                          value,
+                                        ),
+                                    checked: product.isChecked,
+                                    onLongPress: () =>
+                                        _openItemSheet(context, ref, product),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        ItemComposer(
+                          listId: listId,
+                          mealId: meal.id,
+                          hintText: l10n.mealComposerHint,
+                          inline: true,
+                        ),
+                        const SizedBox(height: Insets.lg),
+                        SectionLabel(
+                          icon: FontAwesomeIcons.bookOpen,
+                          label: l10n.mealRecipe,
+                          color: palette.aisle(_recipeSectionHue),
+                          trailing: TextButton.icon(
+                            onPressed: () =>
+                                _addFromLibrary(context, ref, recipes),
+                            icon: const FaIcon(
+                              FontAwesomeIcons.bookOpen,
+                              size: 13,
                             ),
-                            const SizedBox(height: Insets.sm),
-                          ],
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: Insets.lg),
-                  SectionLabel(
-                    icon: FontAwesomeIcons.bookOpen,
-                    label: l10n.mealRecipe,
-                    color: palette.aisle(_recipeSectionHue),
-                    trailing: TextButton.icon(
-                      onPressed: () => _addFromLibrary(context, ref, recipes),
-                      icon: const FaIcon(FontAwesomeIcons.bookOpen, size: 13),
-                      label: Text(l10n.mealFromLibrary),
+                            label: Text(l10n.mealFromLibrary),
+                          ),
+                        ),
+                        const SizedBox(height: Insets.md),
+                        recipesAsync.when(
+                          loading: () => const SkeletonRows(count: 1),
+                          error: (_, __) => ErrorState(
+                            title: l10n.mealRecipeError,
+                            onRetry: () =>
+                                ref.invalidate(_mealRecipesProvider(meal.id)),
+                          ),
+                          data: (recipes) {
+                            if (recipes.isEmpty) {
+                              return InlineNote(message: l10n.mealRecipeEmpty);
+                            }
+                            return Column(
+                              children: [
+                                for (final (i, recipe) in recipes.indexed) ...[
+                                  _RecipeCard(
+                                    recipe: recipe,
+                                    listId: listId,
+                                    mealId: meal.id,
+                                    showImport: i > 0,
+                                  ),
+                                  const SizedBox(height: Insets.md),
+                                ],
+                              ],
+                            );
+                          },
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: Insets.md),
-                  recipesAsync.when(
-                    loading: () => const SkeletonRows(count: 1),
-                    error: (_, __) => ErrorState(
-                      title: l10n.mealRecipeError,
-                      onRetry: () =>
-                          ref.invalidate(_mealRecipesProvider(meal.id)),
-                    ),
-                    data: (recipes) {
-                      if (recipes.isEmpty) {
-                        return InlineNote(message: l10n.mealRecipeEmpty);
-                      }
-                      return Column(
-                        children: [
-                          for (final (i, recipe) in recipes.indexed) ...[
-                            _RecipeCard(
-                              recipe: recipe,
-                              listId: listId,
-                              mealId: meal.id,
-                              // The first one's import is the big button
-                              // at the top of the page.
-                              showImport: i > 0,
-                            ),
-                            const SizedBox(height: Insets.md),
-                          ],
-                        ],
-                      );
-                    },
                   ),
                 ],
               ),
-            ),
-            ItemComposer(
-              listId: listId,
-              mealId: meal.id,
-              hintText: l10n.mealComposerHint,
             ),
           ],
         ),
@@ -557,29 +602,29 @@ class _RecipeCard extends ConsumerWidget {
             ],
           ),
           if (showImport) ...[
-          const SizedBox(height: Insets.md),
-          // Import gets a row of its own: "Внеси съставките" does not fit
-          // in half a card beside a second button, and wrapped badly.
-          // A video's ingredients come from its description, or from the
-          // recipe page it links to; see the import-recipe function.
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.tonalIcon(
-              onPressed: () => importIngredients(
-                context,
-                ref,
-                recipeUrl: recipe.sourceUrl,
-                listId: listId,
-                mealId: mealId,
-              ),
-              icon: const FaIcon(FontAwesomeIcons.fileImport, size: 14),
-              label: Text(
-                context.l10n.recipeImport,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            const SizedBox(height: Insets.md),
+            // Import gets a row of its own: "Внеси съставките" does not fit
+            // in half a card beside a second button, and wrapped badly.
+            // A video's ingredients come from its description, or from the
+            // recipe page it links to; see the import-recipe function.
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                onPressed: () => importIngredients(
+                  context,
+                  ref,
+                  recipeUrl: recipe.sourceUrl,
+                  listId: listId,
+                  mealId: mealId,
+                ),
+                icon: const FaIcon(FontAwesomeIcons.fileImport, size: 14),
+                label: Text(
+                  context.l10n.recipeImport,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
-          ),
           ],
           const SizedBox(height: Insets.sm),
           Row(
@@ -623,8 +668,6 @@ class _RecipeCard extends ConsumerWidget {
   }
 }
 
-/// The meal's picture: the recipe's own, on a soft white glow, or the
-/// cooking picture while there is no recipe with one.
 class _MealPicture extends StatelessWidget {
   final Recipe? recipe;
 
@@ -633,149 +676,56 @@ class _MealPicture extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final recipe = this.recipe;
-    final hasPhoto = recipe != null && recipe.thumbnailUrl.isNotEmpty;
-
-    return Container(
-      height: 170,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: RadialGradient(
-          center: const Alignment(0, 0.1),
-          colors: [
-            const Color(0xFFFFFFFF).withValues(
-              alpha: context.palette.isDark ? 0.06 : 1,
-            ),
-            const Color(0xFFFFFFFF).withValues(
-              alpha: context.palette.isDark ? 0.02 : 0.4,
-            ),
-            const Color(0x00FFFFFF),
-          ],
-          stops: const [0, 0.6, 1],
-        ),
+    return SizedBox(
+      height: 226,
+      width: double.infinity,
+      child: Center(
+        child: recipe == null || recipe.thumbnailUrl.isEmpty
+            ? const Illustration(Art.cooking, size: 220)
+            : RecipeThumbnail(
+                url: recipe.thumbnailUrl,
+                isVideo: recipe.sourceType == RecipeSourceType.video,
+                width: 250,
+                height: 188,
+                radius: Radii.card,
+                fallbackArt: Art.cooking,
+                fallbackColor: context.palette.saffronSoft,
+              ),
       ),
-      child: hasPhoto
-          ? RecipeThumbnail(
-              url: recipe.thumbnailUrl,
-              isVideo: recipe.sourceType == RecipeSourceType.video,
-              width: 250,
-              height: 150,
-              radius: Radii.card,
-            )
-          : const Illustration(Art.cooking, size: 160),
     );
   }
 }
 
-/// One ingredient as a card of its own: its aisle's picture, name and
-/// amount, and a round tick for "got it".
-class _IngredientCard extends StatelessWidget {
-  final Product product;
-  final String details;
-  final ValueChanged<bool> onToggle;
-  final VoidCallback onOpen;
+class _MealFact extends StatelessWidget {
+  final AppGlyph icon;
+  final String label;
 
-  const _IngredientCard({
-    super.key,
-    required this.product,
-    required this.details,
-    required this.onToggle,
-    required this.onOpen,
-  });
+  const _MealFact({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-    final aisle = ShoppingListRepository.aisleOf(product);
-    final checked = product.isChecked;
-
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(Insets.sm, Insets.sm, 6, Insets.sm),
-      shadowOpacity: 0.07,
-      onTap: onOpen,
-      onLongPress: onOpen,
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: palette.aisleTile(aisle),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Illustration(Art.of(aisle), size: 42),
+    final color = context.palette.inkMuted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppIcon(icon, color: color),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            label,
+            style: AppText.caption.copyWith(color: color),
+            overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(width: Insets.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.body.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: checked ? palette.inkMuted : palette.ink,
-                    decoration: checked ? TextDecoration.lineThrough : null,
-                    decorationColor: palette.inkMuted,
-                  ),
-                ),
-                if (details.isNotEmpty)
-                  Text(
-                    details,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: palette.inkMuted,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Semantics(
-            checked: checked,
-            label: product.name,
-            excludeSemantics: true,
-            child: InkResponse(
-              onTap: () => onToggle(!checked),
-              radius: 24,
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: AnimatedContainer(
-                    duration: Motion.fast,
-                    curve: Motion.enter,
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: checked ? palette.accent : Colors.transparent,
-                      border: checked
-                          ? null
-                          : Border.all(color: palette.inkFaint, width: 2),
-                    ),
-                    alignment: Alignment.center,
-                    child: checked
-                        ? FaIcon(
-                            FontAwesomeIcons.check,
-                            size: 12,
-                            color: palette.onAccent,
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
+
+final _mealListNameProvider = StreamProvider.family<String?, String>(
+  (ref, id) =>
+      ref.watch(databaseProvider).watchList(id).map((list) => list?.name),
+);
 
 /// Recipes borrow the pantry hue: warm, and distinct from the green the
 /// ingredient list already uses.

@@ -14,6 +14,25 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   );
 });
 
+const introSeenKey = 'introSeen';
+const deviceOnlyUserId = 'shopcook-device-only';
+
+final deviceOnlyProvider = NotifierProvider<DeviceOnlyController, bool>(
+  DeviceOnlyController.new,
+);
+
+class DeviceOnlyController extends Notifier<bool> {
+  static const _key = 'deviceOnly';
+
+  @override
+  bool build() => ref.watch(sharedPreferencesProvider).getBool(_key) ?? false;
+
+  Future<void> set(bool enabled) async {
+    await ref.read(sharedPreferencesProvider).setBool(_key, enabled);
+    state = enabled;
+  }
+}
+
 const _themeModeKey = 'themeMode';
 
 /// The chosen theme mode, read synchronously at startup and written back on
@@ -77,10 +96,7 @@ class LocaleController extends Notifier<Locale?> {
     state = locale;
 
     final preferences = ref.read(sharedPreferencesProvider);
-    await preferences.setString(
-      _localeKey,
-      locale?.languageCode ?? _system,
-    );
+    await preferences.setString(_localeKey, locale?.languageCode ?? _system);
   }
 }
 
@@ -100,7 +116,8 @@ const _aisleOrderKey = 'aisleOrder';
 class AisleOrderController extends Notifier<List<ProductCategory>> {
   @override
   List<ProductCategory> build() {
-    final stored = ref.watch(sharedPreferencesProvider)
+    final stored = ref
+        .watch(sharedPreferencesProvider)
         .getStringList(_aisleOrderKey);
     return _resolve(stored);
   }
@@ -122,10 +139,9 @@ class AisleOrderController extends Notifier<List<ProductCategory>> {
 
   Future<void> set(List<ProductCategory> order) async {
     state = _resolve([for (final c in order) c.name]);
-    await ref.read(sharedPreferencesProvider).setStringList(
-      _aisleOrderKey,
-      [for (final c in state) c.name],
-    );
+    await ref.read(sharedPreferencesProvider).setStringList(_aisleOrderKey, [
+      for (final c in state) c.name,
+    ]);
   }
 
   Future<void> reset() async {

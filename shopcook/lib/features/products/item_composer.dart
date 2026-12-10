@@ -65,15 +65,19 @@ class _ItemComposerState extends ConsumerState<ItemComposer> {
   void initState() {
     super.initState();
     _controller.addListener(_onChanged);
+    _focus.addListener(_onFocusChanged);
   }
 
   @override
   void dispose() {
     _controller.removeListener(_onChanged);
+    _focus.removeListener(_onFocusChanged);
     _controller.dispose();
     _focus.dispose();
     super.dispose();
   }
+
+  void _onFocusChanged() => setState(() {});
 
   void _onChanged() {
     final text = _controller.text.trim();
@@ -300,153 +304,117 @@ class _ItemComposerState extends ConsumerState<ItemComposer> {
     // With nothing typed, the ways in other than typing; once typing, add.
     final empty = _controller.text.trim().isEmpty && !_busy;
 
-    // The pill to type in, with the microphone inside it, and beside it a
-    // square button that scans while the field is empty and adds once
-    // something is typed.
-    final field = Row(
-      children: [
-        Expanded(
-          child: Container(
-            height: 52,
-            padding: const EdgeInsets.only(left: Insets.lg, right: Insets.xs),
-            decoration: BoxDecoration(
-              color: palette.floating,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: palette.glassEdge),
-              boxShadow: palette.shadow(palette.accent, opacity: 0.06),
+    final field = Container(
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: palette.divider),
+        boxShadow: [
+          if (!palette.isDark)
+            const BoxShadow(
+              color: Color(0x191A1C14),
+              offset: Offset(0, 8),
+              blurRadius: 18,
             ),
-            child: Row(
-              children: [
-                FaIcon(
-                  FontAwesomeIcons.magnifyingGlass,
-                  size: 15,
-                  color: palette.inkMuted,
-                ),
-                const SizedBox(width: Insets.md),
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focus,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _submit(),
-                    decoration: InputDecoration(
-                      hintText:
-                          widget.hintText ??
-                          context.l10n.listDetailComposerHint,
-                      filled: false,
-                      isDense: true,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: Insets.md,
-                      ),
-                    ),
-                  ),
-                ),
-                if (empty)
-                  IconButton(
-                    onPressed: _dictate,
-                    tooltip: l10n.voiceTooltip,
-                    icon: FaIcon(
-                      FontAwesomeIcons.microphone,
-                      size: 17,
-                      color: palette.inkMuted,
-                    ),
-                  ),
-              ],
-            ),
+        ],
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: _busy
+                ? null
+                : () {
+                    if (empty) {
+                      _focus.requestFocus();
+                    } else {
+                      _submit();
+                    }
+                  },
+            tooltip: l10n.composerAdd,
+            icon: AppIcon(AppGlyph.plus, color: palette.accent),
           ),
-        ),
-        const SizedBox(width: Insets.sm + 2),
-        Tooltip(
-          message: empty ? l10n.scanTooltip : l10n.composerAdd,
-          child: PressScale(
-            child: Material(
-              color: palette.accent,
-              borderRadius: BorderRadius.circular(18),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: _busy ? null : (empty ? _scan : () => _submit()),
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: palette.accent.withValues(alpha: 0.30),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: _busy
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: palette.onAccent,
-                          ),
-                        )
-                      : FaIcon(
-                          empty
-                              ? FontAwesomeIcons.barcode
-                              : FontAwesomeIcons.plus,
-                          size: 19,
-                          color: palette.onAccent,
-                        ),
-                ),
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              focusNode: _focus,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                hintText: widget.hintText ?? l10n.listDetailComposerHint,
+                filled: false,
+                isDense: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: Insets.md),
               ),
             ),
           ),
-        ),
-      ],
+          if (empty) ...[
+            const SizedBox(width: 4),
+            IconButton.filledTonal(
+              onPressed: _dictate,
+              tooltip: l10n.voiceTooltip,
+              style: IconButton.styleFrom(
+                backgroundColor: palette.sunken,
+                foregroundColor: palette.ink,
+              ),
+              icon: const AppIcon(AppGlyph.mic),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+              onPressed: _scan,
+              tooltip: l10n.scanTooltip,
+              style: IconButton.styleFrom(
+                backgroundColor: palette.sunken,
+                foregroundColor: palette.ink,
+              ),
+              icon: const AppIcon(AppGlyph.scan),
+            ),
+          ] else if (_busy)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14),
+              child: SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+        ],
+      ),
     );
 
     final suggestions = _Suggestions(
       query: _controller.text,
       onPick: (name) => _submit(name),
     );
-    final preview = _preview == null
-        ? null
-        : _ParsePreview(parsed: _preview!);
+    final preview = _preview == null ? null : _ParsePreview(parsed: _preview!);
 
     if (widget.inline) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        // Suggestions only while typing: the home has the aisles for
-        // browsing, and recent names under an empty field were noise.
-        children: [
-          field,
-          ?preview,
-          if (_controller.text.trim().isNotEmpty) suggestions,
-        ],
+        children: [field, ?preview, if (_focus.hasFocus) suggestions],
       );
     }
 
     return Container(
-      decoration: BoxDecoration(
-        color: palette.isDark ? palette.card : palette.glass,
-        border: Border(top: BorderSide(color: palette.glassEdge)),
-      ),
+      color: palette.surface,
       child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            suggestions,
+            if (_focus.hasFocus) suggestions,
             ?preview,
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                Insets.md,
+                Insets.lg,
                 Insets.sm,
+                Insets.lg,
                 Insets.md,
-                Insets.sm,
               ),
               child: field,
             ),

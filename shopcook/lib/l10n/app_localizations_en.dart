@@ -415,7 +415,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String progressPickedUp(int done, int total) {
-    return '$done of $total picked up';
+    return '$done of $total in the basket';
   }
 
   @override
@@ -797,7 +797,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introShopBody =>
-      'Add items in one line — “2 kg potatoes”. In the shop your list is sorted by aisle, so nothing sends you back.';
+      'Add items the way you say them — “2 kg potatoes”. In the shop your list is sorted by aisle, so nothing sends you back.';
 
   @override
   String get introCookTitle => 'Plan meals, then cook them';
@@ -870,7 +870,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get planShopWeek => 'Shop for the week';
 
   @override
-  String get planShopWeekShort => 'Shop';
+  String get planShopWeekShort => 'Shop week';
 
   @override
   String get planShopWeekPick => 'Which list should it all go on?';
@@ -1180,7 +1180,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cookModeNext => 'Next';
+  String get cookModeNext => 'Next step';
 
   @override
   String get cookModeBack => 'Back';
@@ -1526,11 +1526,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeMoreAisles => 'More';
 
   @override
-  String get libraryImportTitle => 'Save a recipe from YouTube or a website';
+  String get libraryImportTitle => 'Save from YouTube or any site';
 
   @override
   String get libraryImportSubtitle =>
-      'Its ingredients go straight onto your list.';
+      'Its ingredients go straight onto your list';
 
   @override
   String get libraryPasteLink => 'Paste a link';
@@ -1585,7 +1585,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mealTickWhatYouHave => 'Tick what you have';
+  String get mealTickWhatYouHave =>
+      'Tick what you already have — the rest goes on the list';
 
   @override
   String get settingsEdit => 'Edit';
@@ -1598,4 +1599,141 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginHeadline2 => 'Cook happy.';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get homeNextShop => 'Next shop';
+
+  @override
+  String get homeTonight => 'Tonight';
+
+  @override
+  String get homeCook => 'Cook';
+
+  @override
+  String get homeGoodMorning => 'Good morning';
+
+  @override
+  String get homeGoodAfternoon => 'Good afternoon';
+
+  @override
+  String get homeGoodEvening => 'Good evening';
+
+  @override
+  String homeShopAisles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count aisles',
+      one: '1 aisle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeShopMeals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count meals',
+      one: '1 meal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shoppingTitle => 'Shopping';
+
+  @override
+  String shopLeftCount(int count) {
+    return '$count left';
+  }
+
+  @override
+  String shopFindCount(int count) {
+    return '$count to find';
+  }
+
+  @override
+  String shopBasketTotal(int total) {
+    return 'of $total in the basket';
+  }
+
+  @override
+  String get listGroupAisle => 'By aisle';
+
+  @override
+  String get listGroupMeal => 'By meal';
+
+  @override
+  String get listGroupName => 'A–Z';
+
+  @override
+  String listSharedWith(String name) {
+    return 'Shared with $name';
+  }
+
+  @override
+  String get planThisWeek => 'This week';
+
+  @override
+  String get pantryDescription =>
+      'What’s already in your kitchen. Tap a thing to set a use-by date.';
+
+  @override
+  String get pantryUseSoon => 'Use soon';
+
+  @override
+  String get pantryCookWithThese => 'Cook with these';
+
+  @override
+  String get settingsPreferences => 'Preferences';
+
+  @override
+  String get settingsReminders => 'Reminders';
+
+  @override
+  String get authWelcome => 'Welcome back';
+
+  @override
+  String get authForgotPassword => 'Forgot password?';
+
+  @override
+  String get authResetSent =>
+      'If there’s an account for that email, a reset link is on its way.';
+
+  @override
+  String get authUseLocally => 'Use on this phone only';
+
+  @override
+  String get authOr => 'or';
+
+  @override
+  String get introHaveAccount => 'I already have an account';
+
+  @override
+  String get introExampleItem => '2 kg potatoes';
+
+  @override
+  String get introExampleAisle => 'Produce · aisle 1';
+
+  @override
+  String get mealOnList => 'On list';
+
+  @override
+  String get cookModeVoiceHint => 'Tap to say “next” or “back”';
+
+  @override
+  String get authSharingRequiresAccount => 'Sign in to share or join lists.';
+
+  @override
+  String get authResetTitle => 'Choose a new password';
+
+  @override
+  String get authResetSave => 'Save password';
+
+  @override
+  String get settingsEnableReminders => 'Allow notifications';
 }

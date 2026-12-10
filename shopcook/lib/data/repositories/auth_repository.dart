@@ -91,6 +91,28 @@ class AuthRepository {
     }
   }
 
+  Future<AuthResult> sendPasswordReset(String email) => _recoveryRequest(
+    () => _client.auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: 'shopcook://auth',
+    ),
+  );
+
+  Future<AuthResult> updatePassword(String password) => _recoveryRequest(
+    () => _client.auth.updateUser(UserAttributes(password: password)),
+  );
+
+  Future<AuthResult> _recoveryRequest(Future<void> Function() request) async {
+    try {
+      await request();
+      return const AuthResult.success();
+    } on AuthException catch (error) {
+      return _refused(error);
+    } catch (_) {
+      return const AuthResult.offline();
+    }
+  }
+
   /// A refusal from the server, or a request that never got there.
   ///
   /// Supabase reports a failed connection as an [AuthException] too — an

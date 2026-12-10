@@ -41,6 +41,7 @@ dependencies:
   flutter_local_notifications: ^22.3.1
   timezone: ^0.11.1
   image_picker: ^1.2.3
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -61,29 +62,29 @@ flutter:
   # Soft 3D food pictures (see lib/core/ui/illustration.dart).
   assets:
     - assets/illustrations/
+    - assets/icons/
 
   # Generates AppLocalizations from lib/l10n/*.arb (see l10n.yaml).
   generate: true
 
   fonts:
-    # Bundled rather than fetched at runtime, so the app keeps its
-    # typography offline — which matters in a shop with no signal.
-    # Manrope because it has Cyrillic: Figtree, before it, had none, so
-    # every Bulgarian word fell back to the phone's own font. Static
-    # weights cut from the Google Fonts variable font (OFL, see OFL.txt),
-    # with the Bulgarian 'locl' feature removed from GSUB: it swaps in the
-    # Bulgarian letter shapes (д as g, и as u, т as m), and the app uses the
-    # standard ones, as most apps people read daily do.
-    - family: Manrope
+    # Keep both redesign typefaces available offline, including Cyrillic.
+    - family: Onest
       fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
+        - asset: assets/fonts/Onest-400.ttf
           weight: 400
-        - asset: assets/fonts/Manrope-Medium.ttf
+        - asset: assets/fonts/Onest-500.ttf
           weight: 500
-        - asset: assets/fonts/Manrope-SemiBold.ttf
+        - asset: assets/fonts/Onest-600.ttf
           weight: 600
-        - asset: assets/fonts/Manrope-Bold.ttf
+        - asset: assets/fonts/Onest-700.ttf
           weight: 700
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata-400.ttf
+          weight: 400
+        - asset: assets/fonts/Literata-600.ttf
+          weight: 600
 
 # Generates the Android launcher icons from the brand assets. Regenerate
 # with: dart run flutter_launcher_icons

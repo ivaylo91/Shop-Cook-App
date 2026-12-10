@@ -2,17 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/shopping/product_category.dart';
 
-/// Design tokens for ShopCook.
-///
-/// Spacing sits on an 8-point grid, the type scale is deliberately limited to
-/// four sizes and two weights, and colour follows a 60/30/10 split: a neutral
-/// base, dark text, and green reserved for actions and progress.
-///
-/// Colour lives in [AppPalette] rather than in static constants, because the
-/// same roles have to resolve to different values in light and dark. Read it
-/// as `context.palette`; the theme carries it as a [ThemeExtension] so a
-/// widget never has to know which mode it is in.
-
+/// Shared spacing, typography, and colors for the ShopCook interface.
 abstract final class Insets {
   static const xs = 4.0;
   static const sm = 8.0;
@@ -24,10 +14,10 @@ abstract final class Insets {
 
 abstract final class Radii {
   static const chip = 12.0;
-  static const card = 22.0;
+  static const card = 24.0;
 
   /// The one banner at the top of a screen, a touch rounder than a card.
-  static const hero = 24.0;
+  static const hero = 28.0;
   static const pill = 999.0;
 }
 
@@ -76,19 +66,59 @@ extension MotionContext on BuildContext {
 }
 
 abstract final class AppText {
-  /// Reserved for the one number that matters on a screen.
   static const display = TextStyle(
-    fontSize: 32,
+    fontFamily: 'Literata',
+    fontSize: 34,
     fontWeight: FontWeight.w600,
-    height: 1.05,
+    height: 40 / 34,
+    letterSpacing: -1,
+  );
+  static final displayMedium = display.copyWith(
+    fontSize: 28,
+    height: 34 / 28,
+    letterSpacing: -0.5,
+  );
+  static final displaySmall = display.copyWith(
+    fontSize: 22,
+    height: 28 / 22,
+    letterSpacing: -0.2,
   );
   static const title = TextStyle(
-    fontSize: 17,
+    fontFamily: 'Onest',
+    fontSize: 18,
     fontWeight: FontWeight.w600,
-    height: 1.3,
+    height: 24 / 18,
   );
-  static const body = TextStyle(fontSize: 15, height: 1.3);
-  static const caption = TextStyle(fontSize: 13, height: 1.3);
+  static const body = TextStyle(
+    fontFamily: 'Onest',
+    fontSize: 15,
+    height: 22 / 15,
+  );
+  static const bodyLarge = TextStyle(
+    fontFamily: 'Onest',
+    fontSize: 17,
+    height: 24 / 17,
+  );
+  static const caption = TextStyle(
+    fontFamily: 'Onest',
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w500,
+  );
+  static const overline = TextStyle(
+    fontFamily: 'Onest',
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.8,
+  );
+  static const number = TextStyle(
+    fontFamily: 'Onest',
+    fontSize: 44,
+    height: 48 / 44,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -1.5,
+  );
 }
 
 /// The colour roles the app is built from, in one resolvable set.
@@ -136,84 +166,60 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   static const light = AppPalette(
     brightness: Brightness.light,
-    surface: Color(0xFFF1F7F2),
+    surface: Color(0xFFF8F4EC),
     card: Color(0xFFFFFFFF),
-    sunken: Color(0xFFE5F1E9),
-    ink: Color(0xFF13261D),
-    inkMuted: Color(0xFF56665D),
-    inkFaint: Color(0xFF6A776F),
-    // Emerald, deep enough for white text on it: 5.0:1.
-    accent: Color(0xFF17805B),
+    sunken: Color(0xFFEFE8DA),
+    ink: Color(0xFF1A1D17),
+    inkMuted: Color(0xFF55594E),
+    inkFaint: Color(0xFF686B5F),
+    accent: Color(0xFF1F6A45),
     onAccent: Color(0xFFFFFFFF),
-    divider: Color(0xFFE0ECE4),
+    divider: Color(0xFFE6DECF),
   );
 
-  /// Not an inversion of [light]: the ground is lifted off pure black so
-  /// cards can sit above it, and the accent is lightened because #2E7D32 on
-  /// a dark ground is too low-contrast to carry a label.
   static const dark = AppPalette(
     brightness: Brightness.dark,
-    surface: Color(0xFF0F1612),
-    card: Color(0xFF18211C),
-    sunken: Color(0xFF1F2A23),
-    ink: Color(0xFFE6EFE9),
-    inkMuted: Color(0xFFA9B8AF),
-    inkFaint: Color(0xFF8E9D94),
-    accent: Color(0xFF5CC995),
-    onAccent: Color(0xFF06241A),
-    divider: Color(0xFF2A362F),
+    surface: Color(0xFF121410),
+    card: Color(0xFF1B1E19),
+    sunken: Color(0xFF252922),
+    ink: Color(0xFFF1EEE6),
+    inkMuted: Color(0xFFB9BBAF),
+    inkFaint: Color(0xFF8F9386),
+    accent: Color(0xFF6BCB98),
+    onAccent: Color(0xFF0B2417),
+    divider: Color(0xFF30352D),
   );
 
   bool get isDark => brightness == Brightness.dark;
 
-  /// The screen ground: mint at the top through cream to a peach glow at
-  /// the bottom, as on a fresh-produce stall. Runs almost straight down
-  /// (172° in CSS terms). Behind every page (see Backdrop); cards sit on
-  /// it as frosted glass.
-  LinearGradient get ground => LinearGradient(
-    begin: const Alignment(-0.14, -1),
-    end: const Alignment(0.14, 1),
-    colors: isDark
-        ? const [
-            Color(0xFF10201A),
-            Color(0xFF0F1612),
-            Color(0xFF14130F),
-            Color(0xFF1C1713),
-          ]
-        : const [
-            Color(0xFFD9F0E5),
-            Color(0xFFEEF6F0),
-            Color(0xFFF8F3EC),
-            Color(0xFFFCE9DD),
-          ],
-    stops: const [0, 0.38, 0.70, 1],
-  );
+  Color get lineStrong =>
+      isDark ? const Color(0xFF454B41) : const Color(0xFFCFC5B2);
+  Color get inverse =>
+      isDark ? const Color(0xFFEDE8DC) : const Color(0xFF1C2B22);
+  Color get onInverse => isDark ? surface : Colors.white;
+  Color get hero => isDark ? const Color(0xFF1F3B2C) : inverse;
+  Color get onHero => isDark ? ink : Colors.white;
+  Color get accentSoft => isDark ? hero : const Color(0xFFDCEDE2);
+  Color get onAccentSoft =>
+      isDark ? const Color(0xFFA6E3C1) : const Color(0xFF17573A);
+  Color get saffron => const Color(0xFFF3B23C);
+  Color get onSaffron => const Color(0xFF2A1E05);
+  Color get saffronSoft =>
+      isDark ? const Color(0xFF3E3215) : const Color(0xFFFCEBC6);
+  Color get onSaffronSoft =>
+      isDark ? const Color(0xFFF6CF7F) : const Color(0xFF5A3E06);
+  Color get danger =>
+      isDark ? const Color(0xFFF08A72) : const Color(0xFFC8422A);
+  Color get dangerSoft =>
+      isDark ? const Color(0xFF43231C) : const Color(0xFFFBE1DA);
+  Color get onDanger => isDark ? const Color(0xFF43231C) : Colors.white;
+  Color get heroInk => onAccentSoft;
+  Color get floating => card;
+  Color get glass => card;
+  Color get glassEdge => divider;
 
-  /// Deep green for text set on a pale green or peach banner.
-  Color get heroInk => isDark ? ink : const Color(0xFF0E5A3F);
-
-  /// A pale tile behind an aisle's picture: each aisle its own pastel, as
-  /// on the shelf signs of a market. In dark mode, the aisle's hue washed
-  /// into the card colour instead.
-  Color aisleTile(ProductCategory category) => isDark
-      ? Color.alphaBlend(aisle(category).withValues(alpha: 0.18), card)
-      : _aisleTilesLight[category]!;
-
-  /// A round control floating on the ground: white, nearly opaque.
-  Color get floating => isDark
-      ? card.withValues(alpha: 0.92)
-      : const Color(0xFFFFFFFF).withValues(alpha: 0.88);
-
-  /// A card's fill: white, slightly see-through, so the ground's colour
-  /// warms it from behind without reaching the text.
-  Color get glass => isDark
-      ? card.withValues(alpha: 0.88)
-      : card.withValues(alpha: 0.82);
-
-  /// The bright rim along a glass card's edge.
-  Color get glassEdge => isDark
-      ? const Color(0x14FFFFFF)
-      : const Color(0xE6FFFFFF);
+  Color aisleTile(ProductCategory category) =>
+      (isDark ? _aisleTilesDark : _aisleTilesLight)[category]!;
 
   /// One hue per aisle, so sections are recognisable at a glance while
   /// scanning. Used only as a tinted chip and icon, never as a large fill —
@@ -288,41 +294,51 @@ class AppPalette extends ThemeExtension<AppPalette> {
 }
 
 const Map<ProductCategory, Color> _aislesLight = {
-  ProductCategory.produce: Color(0xFF4C8B2B),
-  ProductCategory.bakery: Color(0xFFB07B2E),
-  ProductCategory.meatAndFish: Color(0xFFC2544D),
-  ProductCategory.dairyAndEggs: Color(0xFF3E7BB6),
-  ProductCategory.frozen: Color(0xFF2E93A8),
-  ProductCategory.pantry: Color(0xFF8A6534),
-  ProductCategory.drinks: Color(0xFF7A5AA8),
-  ProductCategory.household: Color(0xFF4F8A8B),
-  ProductCategory.other: Color(0xFF6B7280),
+  ProductCategory.produce: Color(0xFF3E8B3A),
+  ProductCategory.bakery: Color(0xFFA86A1F),
+  ProductCategory.meatAndFish: Color(0xFFB8423C),
+  ProductCategory.dairyAndEggs: Color(0xFF2F6DAE),
+  ProductCategory.frozen: Color(0xFF20829A),
+  ProductCategory.pantry: Color(0xFF86602C),
+  ProductCategory.drinks: Color(0xFF7150A8),
+  ProductCategory.household: Color(0xFF3F7A79),
+  ProductCategory.other: Color(0xFF55594E),
+};
+
+const Map<ProductCategory, Color> _aislesDark = {
+  ProductCategory.produce: Color(0xFF8BCB72),
+  ProductCategory.bakery: Color(0xFFE0AE6A),
+  ProductCategory.meatAndFish: Color(0xFFEC8F88),
+  ProductCategory.dairyAndEggs: Color(0xFF86B4E6),
+  ProductCategory.frozen: Color(0xFF72C6D8),
+  ProductCategory.pantry: Color(0xFFCDA676),
+  ProductCategory.drinks: Color(0xFFB79BE2),
+  ProductCategory.household: Color(0xFF89C2C1),
+  ProductCategory.other: Color(0xFFB9BBAF),
 };
 
 const Map<ProductCategory, Color> _aisleTilesLight = {
-  ProductCategory.produce: Color(0xFFFDE4DC),
-  ProductCategory.bakery: Color(0xFFF6E7D3),
-  ProductCategory.meatAndFish: Color(0xFFFBE1E1),
-  ProductCategory.dairyAndEggs: Color(0xFFE2EEFB),
-  ProductCategory.frozen: Color(0xFFDDF0F5),
-  ProductCategory.pantry: Color(0xFFFFEBD6),
-  ProductCategory.drinks: Color(0xFFFFF2CF),
-  ProductCategory.household: Color(0xFFDFF2E5),
-  ProductCategory.other: Color(0xFFECEFEA),
+  ProductCategory.produce: Color(0xFFE3F1DC),
+  ProductCategory.bakery: Color(0xFFF7E8D2),
+  ProductCategory.meatAndFish: Color(0xFFFBE2E0),
+  ProductCategory.dairyAndEggs: Color(0xFFE1ECF8),
+  ProductCategory.frozen: Color(0xFFDBF0F4),
+  ProductCategory.pantry: Color(0xFFF3E7D5),
+  ProductCategory.drinks: Color(0xFFECE4F7),
+  ProductCategory.household: Color(0xFFDDEFEE),
+  ProductCategory.other: Color(0xFFEFE8DA),
 };
 
-/// The same nine hues lifted for a dark ground: the light values are
-/// mid-tones that disappear against #121510.
-const Map<ProductCategory, Color> _aislesDark = {
-  ProductCategory.produce: Color(0xFF8FC169),
-  ProductCategory.bakery: Color(0xFFD6A863),
-  ProductCategory.meatAndFish: Color(0xFFE08C85),
-  ProductCategory.dairyAndEggs: Color(0xFF7FAEDD),
-  ProductCategory.frozen: Color(0xFF6AC0D0),
-  ProductCategory.pantry: Color(0xFFC2A075),
-  ProductCategory.drinks: Color(0xFFAE91D6),
-  ProductCategory.household: Color(0xFF85BBBC),
-  ProductCategory.other: Color(0xFF9AA1AC),
+const Map<ProductCategory, Color> _aisleTilesDark = {
+  ProductCategory.produce: Color(0xFF22301E),
+  ProductCategory.bakery: Color(0xFF33291C),
+  ProductCategory.meatAndFish: Color(0xFF3A2321),
+  ProductCategory.dairyAndEggs: Color(0xFF1E2A38),
+  ProductCategory.frozen: Color(0xFF1B3036),
+  ProductCategory.pantry: Color(0xFF30281D),
+  ProductCategory.drinks: Color(0xFF2C2438),
+  ProductCategory.household: Color(0xFF1F3131),
+  ProductCategory.other: Color(0xFF252922),
 };
 
 extension AppPaletteContext on BuildContext {

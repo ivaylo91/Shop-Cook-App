@@ -18,6 +18,8 @@ import '../../data/remote/recipe_import_api.dart';
 import 'kitchen_timers.dart';
 import 'scale_ingredients.dart';
 import 'step_timers.dart';
+import '../recipes/ingredient_parser.dart';
+import '../voice/voice_capture.dart';
 
 /// A recipe's ingredients and method: the saved copy when there is one,
 /// otherwise read from the page (and saved for next time).
@@ -173,38 +175,39 @@ class _CookingModeScreenState extends ConsumerState<CookingModeScreen> {
 
     // Leaving is fine with timers running: they carry on as notifications
     // (see kitchen_timers.dart) and are back in the tray on return.
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _title(loaded),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: [
-          if (loaded != null && loaded.hasIngredients)
+    return Backdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: ScreenHeader(
+          title: _title(loaded),
+          back: true,
+          backGlyph: AppGlyph.close,
+          trailing: [
+            if (loaded != null && loaded.hasIngredients)
+              IconButton(
+                icon: const AppIcon(AppGlyph.checklist),
+                tooltip: l10n.cookModeIngredients,
+                onPressed: () => _showIngredients(loaded),
+              ),
             IconButton(
-              icon: const FaIcon(FontAwesomeIcons.listCheck, size: 17),
-              tooltip: l10n.cookModeIngredients,
-              onPressed: () => _showIngredients(loaded),
+              icon: const AppIcon(AppGlyph.globe),
+              tooltip: l10n.cookModeOpenPage,
+              onPressed: _openPage,
             ),
-          IconButton(
-            icon: const FaIcon(FontAwesomeIcons.globe, size: 17),
-            tooltip: l10n.cookModeOpenPage,
-            onPressed: _openPage,
-          ),
-        ],
-      ),
-      body: details.when(
-        loading: () => const Padding(
-          padding: EdgeInsets.all(Insets.lg),
-          child: SkeletonRows(count: 4),
+          ],
         ),
-        error: (_, __) => _unavailable(),
-        data: (recipe) => recipe.hasIngredients
-            ? _cook(recipe)
-            : recipe.failure == ImportFailure.unreachable
-            ? _offline()
-            : _unavailable(),
+        body: details.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.all(Insets.lg),
+            child: SkeletonRows(count: 4),
+          ),
+          error: (_, __) => _unavailable(),
+          data: (recipe) => recipe.hasIngredients
+              ? _cook(recipe)
+              : recipe.failure == ImportFailure.unreachable
+              ? _offline()
+              : _unavailable(),
+        ),
       ),
     );
   }
@@ -263,17 +266,38 @@ class _CookingModeScreenState extends ConsumerState<CookingModeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _page == 0
-                      ? l10n.cookModeIngredients
-                      : l10n.cookModeStepOf(_page, steps.length),
-                  style: AppText.caption.copyWith(
-                    color: palette.inkMuted,
-                    fontWeight: FontWeight.w600,
+                if (steps.isNotEmpty)
+                  Semantics(
+                    value: l10n.cookModeStepOf(_page, steps.length),
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        for (var i = 0; i < steps.length; i++)
+                          Expanded(
+                            child: AnimatedContainer(
+                              duration: context.reduceMotion
+                                  ? Duration.zero
+                                  : Motion.fast,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: i < _page
+                                    ? palette.accent
+                                    : palette.sunken,
+                                borderRadius: BorderRadius.circular(Radii.pill),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
+                const SizedBox(height: 18),
+                Text(
+                  (_page == 0
+                          ? l10n.cookModeIngredients
+                          : l10n.cookModeStepOf(_page, steps.length))
+                      .toUpperCase(),
+                  style: AppText.overline.copyWith(color: palette.accent),
                 ),
-                const SizedBox(height: Insets.sm),
-                AppProgressBar(done: _page, total: steps.length, height: 6),
               ],
             ),
           ),
@@ -298,11 +322,22 @@ class _CookingModeScreenState extends ConsumerState<CookingModeScreen> {
                     )
                   : _StepPage(
                       text: steps[index - 1],
+                      ingredients: _scaled(recipe),
                       onStartTimer: _startTimer,
                     ),
             ),
           ),
           if (timers.isNotEmpty) _TimerTray(timers: timers, onStop: _stopTimer),
+          if (steps.isNotEmpty)
+            TextButton.icon(
+              onPressed: () => _voiceStep(pageCount),
+              style: TextButton.styleFrom(
+                foregroundColor: palette.inkFaint,
+                textStyle: AppText.caption,
+              ),
+              icon: AppIcon(AppGlyph.mic, color: palette.inkFaint),
+              label: Text(l10n.cookModeVoiceHint, textAlign: TextAlign.center),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               Insets.lg,
@@ -316,7 +351,11 @@ class _CookingModeScreenState extends ConsumerState<CookingModeScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _goTo(_page - 1),
-                      icon: const FaIcon(FontAwesomeIcons.arrowLeft, size: 14),
+                      icon: const AppIcon(AppGlyph.back),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      ),
                       label: Text(l10n.cookModeBack),
                     ),
                   ),
@@ -327,16 +366,14 @@ class _CookingModeScreenState extends ConsumerState<CookingModeScreen> {
                   child: PressScale(
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
+                        minimumSize: const Size.fromHeight(56),
                       ),
                       onPressed: onLast
                           ? () => Navigator.of(context).pop()
                           : () => _goTo(_page + 1),
-                      icon: FaIcon(
-                        onLast
-                            ? FontAwesomeIcons.check
-                            : FontAwesomeIcons.arrowRight,
-                        size: 14,
+                      icon: AppIcon(
+                        onLast ? AppGlyph.check : AppGlyph.forward,
+                        color: palette.onAccent,
                       ),
                       label: Text(
                         onLast
@@ -354,6 +391,33 @@ class _CookingModeScreenState extends ConsumerState<CookingModeScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _voiceStep(int count) async {
+    final speech = await captureSpeech(context);
+    if (!mounted || speech == null) return;
+    final command = speech.toLowerCase().trim().replaceAll(
+      RegExp(r'[.!?]+$'),
+      '',
+    );
+    if (const {
+          'next',
+          'next step',
+          'напред',
+          'следваща стъпка',
+        }.contains(command) &&
+        _page < count - 1) {
+      _goTo(_page + 1);
+    } else if (const {
+          'back',
+          'previous',
+          'previous step',
+          'назад',
+          'предишна стъпка',
+        }.contains(command) &&
+        _page > 0) {
+      _goTo(_page - 1);
+    }
   }
 
   Future<void> _showIngredients(RecipeImport recipe) {
@@ -566,48 +630,86 @@ class _IngredientChecklist extends StatelessWidget {
 
 class _StepPage extends StatelessWidget {
   final String text;
+  final List<String> ingredients;
   final ValueChanged<StepTimer> onStartTimer;
 
-  const _StepPage({required this.text, required this.onStartTimer});
+  const _StepPage({
+    required this.text,
+    required this.ingredients,
+    required this.onStartTimer,
+  });
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final timers = findStepTimers(text);
+    final lower = text.toLowerCase();
+    final mentions = ingredients.where((line) {
+      final name = parseIngredient(line).name.toLowerCase();
+      if (name.length >= 3 && lower.contains(name)) return true;
+      final words = name
+          .split(RegExp(r'[ ,]+'))
+          .where((word) => word.length >= 4);
+      return words.any(lower.contains);
+    });
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        Insets.lg,
-        Insets.md,
-        Insets.lg,
-        Insets.lg,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Big enough to read at arm's length from the chopping board.
           Text(
             text,
             style: TextStyle(
-              fontSize: 25,
-              height: 1.4,
-              fontWeight: FontWeight.w500,
+              fontFamily: 'Literata',
+              fontSize: 26,
+              height: 38 / 26,
               color: palette.ink,
             ),
           ),
-          if (timers.isNotEmpty) ...[
-            const SizedBox(height: Insets.xl),
+          if (mentions.isNotEmpty) ...[
+            const SizedBox(height: 20),
             Wrap(
-              spacing: Insets.sm,
-              runSpacing: Insets.sm,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final line in mentions)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: palette.saffronSoft,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        line,
+                        style: AppText.caption.copyWith(
+                          fontSize: 14,
+                          color: palette.onSaffronSoft,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          if (timers.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final timer in timers)
-                  ActionChip(
-                    avatar: FaIcon(
-                      FontAwesomeIcons.stopwatch,
-                      size: 14,
-                      color: palette.accent,
+                  FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: palette.accentSoft,
+                      foregroundColor: palette.onAccentSoft,
+                      minimumSize: const Size(0, 56),
                     ),
+                    icon: AppIcon(AppGlyph.timer, color: palette.onAccentSoft),
                     label: Text(context.l10n.cookModeTimerStart(timer.label)),
                     onPressed: () => onStartTimer(timer),
                   ),
@@ -629,46 +731,61 @@ class _TimerTray extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final error = Theme.of(context).colorScheme.error;
     final l10n = context.l10n;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
-      child: Wrap(
-        spacing: Insets.sm,
-        runSpacing: Insets.sm,
-        children: [
-          for (final timer in timers)
-            Tooltip(
-              message: l10n.cookModeTimerStop,
-              child: InputChip(
-                avatar: FaIcon(
-                  timer.isUp
-                      ? FontAwesomeIcons.bell
-                      : FontAwesomeIcons.stopwatch,
-                  size: 14,
-                  color: timer.isUp ? error : palette.accent,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 140),
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        shrinkWrap: true,
+        itemCount: timers.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 6),
+        itemBuilder: (context, index) {
+          final timer = timers[index];
+          return Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
+            decoration: BoxDecoration(
+              color: palette.hero,
+              borderRadius: BorderRadius.circular(32),
+            ),
+            child: Row(
+              children: [
+                AppIcon(
+                  timer.isUp ? AppGlyph.bell : AppGlyph.timer,
+                  color: palette.saffron,
                 ),
-                backgroundColor: timer.isUp
-                    ? error.withValues(alpha: 0.12)
-                    : palette.accent.withValues(alpha: 0.10),
-                side: BorderSide.none,
-                label: Text(
-                  timer.isUp
-                      ? l10n.cookModeTimerUp(timer.label)
-                      : '${formatCountdown(timer.remaining)} · ${timer.label}',
-                  style: TextStyle(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    fontWeight: FontWeight.w600,
-                    color: timer.isUp ? error : palette.ink,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        timer.isUp
+                            ? l10n.cookModeTimerUp(timer.label)
+                            : formatCountdown(timer.remaining),
+                        style: AppText.title.copyWith(
+                          color: palette.onHero,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      if (!timer.isUp)
+                        Text(
+                          timer.label,
+                          style: AppText.caption.copyWith(
+                            color: palette.onHero.withValues(alpha: 0.8),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                onDeleted: () => onStop(timer),
-                deleteIcon: const FaIcon(FontAwesomeIcons.xmark, size: 13),
-                onPressed: () => onStop(timer),
-              ),
+                IconButton(
+                  onPressed: () => onStop(timer),
+                  tooltip: l10n.cookModeTimerStop,
+                  icon: AppIcon(AppGlyph.close, color: palette.onHero),
+                ),
+              ],
             ),
-        ],
+          );
+        },
       ),
     );
   }

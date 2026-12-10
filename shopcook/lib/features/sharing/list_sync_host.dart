@@ -48,7 +48,7 @@ class _ListSyncHostState extends ConsumerState<ListSyncHost> {
     }, fireImmediately: true);
     _news = ref.read(listSyncProvider).news.listen(_announce);
     ref.listenManual<String?>(
-      currentUserIdProvider,
+      accountUserIdProvider,
       (_, userId) => _follow(userId),
       fireImmediately: true,
     );
@@ -73,7 +73,10 @@ class _ListSyncHostState extends ConsumerState<ListSyncHost> {
         .listen((shared) {
           _remote?.cancel();
           _remote = shared
-              ? ref.read(listSyncProvider).remoteChanges().listen((_) => _kick())
+              ? ref
+                    .read(listSyncProvider)
+                    .remoteChanges()
+                    .listen((_) => _kick())
               : null;
         });
     _kick();

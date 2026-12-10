@@ -23,6 +23,13 @@ Future<void> showShareActions(
   WidgetRef ref,
   ShoppingList list,
 ) async {
+  if (ref.read(accountUserIdProvider) == null) {
+    ScaffoldMessenger.of(context).replaceSnackBar(
+      SnackBar(content: Text(context.l10n.authSharingRequiresAccount)),
+    );
+    return;
+  }
+
   final l10n = context.l10n;
   final error = Theme.of(context).colorScheme.error;
   final shared = ref.read(sharedListsProvider).valueOrNull ?? const {};
@@ -181,7 +188,7 @@ Future<void> _stop(
 }) async {
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
-  final userId = ref.read(currentUserIdProvider);
+  final userId = ref.read(accountUserIdProvider);
   if (userId == null) return;
 
   final confirmed = await confirmAction(
@@ -203,6 +210,13 @@ Future<void> _stop(
 
 /// Asks for an invite code and joins the list it belongs to.
 Future<void> joinSharedList(BuildContext context, WidgetRef ref) async {
+  if (ref.read(accountUserIdProvider) == null) {
+    ScaffoldMessenger.of(context).replaceSnackBar(
+      SnackBar(content: Text(context.l10n.authSharingRequiresAccount)),
+    );
+    return;
+  }
+
   final l10n = context.l10n;
   final code = await promptForText(
     context,
@@ -223,10 +237,17 @@ Future<void> joinWithCode(
   String raw, {
   bool ask = false,
 }) async {
+  if (ref.read(accountUserIdProvider) == null) {
+    ScaffoldMessenger.of(context).replaceSnackBar(
+      SnackBar(content: Text(context.l10n.authSharingRequiresAccount)),
+    );
+    return;
+  }
+
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final router = GoRouter.of(context);
-  final userId = ref.read(currentUserIdProvider);
+  final userId = ref.read(accountUserIdProvider);
   final code = cleanInviteCode(raw);
   if (userId == null || code == null) return;
 

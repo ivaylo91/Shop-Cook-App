@@ -34,7 +34,12 @@ class ShoppingModeScreen extends ConsumerWidget {
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: Text(list.name)),
+        appBar: ScreenHeader(
+          title: context.l10n.shoppingTitle,
+          subtitle: list.name,
+          back: true,
+          backGlyph: AppGlyph.close,
+        ),
         // The composer stays reachable while shopping: remembering something
         // mid-aisle should not mean backing out of the view you are using.
         body: Column(
@@ -87,7 +92,7 @@ class ShoppingModeScreen extends ConsumerWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(
             Insets.lg,
-            Insets.sm,
+            0,
             Insets.lg,
             Insets.xxl,
           ),
@@ -131,30 +136,29 @@ class ShoppingModeScreen extends ConsumerWidget {
             ),
             if (picked.isNotEmpty) ...[
               const SizedBox(height: Insets.xl),
-              SectionLabel(
-                icon: FontAwesomeIcons.basketShopping,
-                label: l10n.shopInBasket,
-                count: picked.length,
-                color: palette.inkMuted,
-              ),
-              const SizedBox(height: Insets.md),
-              // Done work should recede so the eye stays on what's left.
-              // Faded against a plain surface of its own: faded straight
-              // onto the backdrop, the pattern would show through the rows.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(Radii.card),
+              ExpansionTile(
+                tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+                minTileHeight: 54,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                leading: const Illustration(Art.basket, size: 34),
+                title: Text(
+                  l10n.shopInBasket,
+                  style: AppText.title.copyWith(color: palette.inkMuted),
                 ),
-                child: Opacity(
-                  opacity: 0.6,
-                  child: _ItemGroup(
+                subtitle: Text(
+                  '${picked.length}',
+                  style: AppText.caption.copyWith(color: palette.inkFaint),
+                ),
+                trailing: AppIcon(AppGlyph.down, color: palette.inkFaint),
+                children: [
+                  _ItemGroup(
                     tint: palette.ink,
                     products: picked,
                     mealNames: mealNames,
                     onToggle: (product, value) => _toggle(ref, product, value),
                   ),
-                ),
+                ],
               ),
             ],
           ],
@@ -178,15 +182,16 @@ class ShoppingModeScreen extends ConsumerWidget {
 
     final tint = context.palette.aisle(category);
     return [
-      const SizedBox(height: Insets.xl),
+      const SizedBox(height: 20),
       SectionLabel(
         icon: category.icon,
         art: Art.of(category),
         label: category.label(context.l10n),
-        count: items.length,
+        countLabel: context.l10n.shopLeftCount(items.length),
+        tile: context.palette.aisleTile(category),
         color: tint,
       ),
-      const SizedBox(height: Insets.md),
+      const SizedBox(height: 20),
       _ItemGroup(
         tint: tint,
         products: items,
@@ -245,79 +250,81 @@ class _ProgressHero extends StatelessWidget {
     required this.unpriced,
   });
 
-  String _encouragement(BuildContext context) {
-    final l10n = context.l10n;
-    if (picked == 0) return l10n.shopNoneYet;
-    if (picked == total) return l10n.shopAllAccountedFor;
-    return l10n.shopStillToFind(total - picked);
-  }
-
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final l10n = context.l10n;
+    final fill = palette.isDark ? palette.hero : palette.accent;
+    final ink = palette.isDark ? palette.onHero : palette.onAccent;
 
-    return AppCard(
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(Radii.hero),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                '$picked',
-                style: AppText.display.copyWith(color: palette.accent),
-              ),
-              const SizedBox(width: Insets.sm),
-              Text(
-                l10n.shopPickedOf(total),
-                style: AppText.body.copyWith(color: palette.inkMuted),
-              ),
-            ],
-          ),
-          const SizedBox(height: Insets.lg),
-          AppProgressBar(done: picked, total: total),
-          const SizedBox(height: Insets.md),
-          Text(
-            _encouragement(context),
-            style: AppText.caption.copyWith(color: palette.inkFaint),
-          ),
-          if (listSpend > 0) ...[
-            const SizedBox(height: Insets.md),
-            Divider(height: 1, color: palette.divider),
-            const SizedBox(height: Insets.md),
-            Row(
-              children: [
-                FaIcon(
-                  FontAwesomeIcons.receipt,
-                  size: 13,
-                  color: palette.inkFaint,
+              Text('$picked', style: AppText.number.copyWith(color: ink)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.shopBasketTotal(total),
+                      style: AppText.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                      ),
+                    ),
+                    if (listSpend > 0)
+                      Tooltip(
+                        message: [
+                          l10n.priceSoFar(context.money(listSpend)),
+                          if (unpriced > 0) l10n.priceUnpriced(unpriced),
+                        ].join(' · '),
+                        child: Text(
+                          l10n.priceSoFar(context.money(pickedSpend)),
+                          style: AppText.caption.copyWith(
+                            color: ink.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: Insets.sm),
-                Expanded(
+              ),
+              const SizedBox(width: 8),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.saffron,
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   child: Text(
-                    l10n.priceInBasket(context.money(pickedSpend)),
-                    style: AppText.caption.copyWith(color: palette.inkMuted),
+                    l10n.shopFindCount(total - picked),
+                    style: AppText.caption.copyWith(
+                      color: palette.onSaffron,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                Text(
-                  l10n.priceSoFar(context.money(listSpend)),
-                  style: AppText.caption.copyWith(
-                    color: palette.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            if (unpriced > 0) ...[
-              const SizedBox(height: Insets.xs),
-              Text(
-                l10n.priceUnpriced(unpriced),
-                style: AppText.caption.copyWith(color: palette.inkFaint),
               ),
             ],
-          ],
+          ),
+          const SizedBox(height: 14),
+          AppProgressBar(
+            done: picked,
+            total: total,
+            color: palette.saffron,
+            track: ink,
+          ),
         ],
       ),
     );
@@ -452,6 +459,7 @@ class _ItemGroup extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return AppCardList(
       tint: tint,
+      showDividers: false,
       children: [
         for (final product in products)
           ProductRow(
@@ -459,8 +467,8 @@ class _ItemGroup extends ConsumerWidget {
             name: product.name,
             // Why it's on the list: how much, which meal wants it, what it
             // cost.
+            amount: '${product.quantity} ${product.unit}'.trim(),
             details: [
-              '${product.quantity} ${product.unit}'.trim(),
               if (product.price != null) context.money(product.price!),
               ?changedByLabel(
                 context,

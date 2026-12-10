@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/design.dart';
 import '../../core/localization.dart';
 import '../../core/providers.dart';
+import '../../core/settings.dart';
 import '../../core/ui/ui.dart';
 import 'quick_add.dart';
 import '../../data/repositories/shopping_list_repository.dart';
@@ -16,6 +17,8 @@ import '../plan/plan_screen.dart' show markMealCooked;
 import '../products/item_sheet.dart';
 import '../sharing/share_actions.dart';
 import '../sharing/changed_by.dart';
+import '../shopping/category_label.dart';
+import '../shopping/product_category.dart';
 
 class ListDetailScreen extends ConsumerWidget {
   final ShoppingList list;
@@ -27,204 +30,296 @@ class ListDetailScreen extends ConsumerWidget {
     final palette = context.palette;
     final l10n = context.l10n;
     final mealsAsync = ref.watch(_mealsProvider(list.id));
-    final unassignedAsync = ref.watch(_unassignedProductsProvider(list.id));
-    final ticked = (unassignedAsync.valueOrNull ?? const <Product>[])
-        .where((p) => p.isChecked)
-        .length;
-
+    final meals = mealsAsync.valueOrNull ?? const [];
+    final productsAsync = ref.watch(_productsProvider(list.id));
+    final grouping = ref.watch(_groupingProvider(list.id));
     final shared =
         ref.watch(sharedListsProvider).valueOrNull?.containsKey(list.id) ??
         false;
-    // The name from the database rather than the one pushed with the route,
-    // so a rename — here or by someone the list is shared with — shows.
+    final me = ref.watch(currentUserIdProvider);
+    final memberNames = shared
+        ? ref.watch(memberNamesProvider(list.id)).valueOrNull ??
+              const <String, String>{}
+        : const <String, String>{};
+    final otherMember = memberNames.entries
+        .where((e) => e.key != me && e.value.trim().isNotEmpty)
+        .firstOrNull
+        ?.value;
     final name =
         ref.watch(_listProvider(list.id)).valueOrNull?.name ?? list.name;
+    final aisleOrder = ref.watch(aisleOrderProvider);
 
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          title: Row(
-            children: [
-              Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
-              if (shared) ...[
-                const SizedBox(width: Insets.sm),
-                Tooltip(
-                  message: l10n.listShared,
-                  child: FaIcon(
-                    FontAwesomeIcons.userGroup,
-                    size: 14,
-                    color: palette.accent,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          actions: [
+        appBar: ScreenHeader(
+          title: name,
+          subtitle: shared
+              ? (otherMember == null
+                    ? l10n.listShared
+                    : l10n.listSharedWith(otherMember))
+              : null,
+          back: Navigator.of(context).canPop(),
+          trailing: [
             IconButton(
-              icon: const FaIcon(FontAwesomeIcons.shareNodes, size: 17),
+              icon: AppIcon(AppGlyph.users, color: palette.ink),
               tooltip: l10n.shareList,
               onPressed: () => showShareActions(context, ref, list),
             ),
-            IconButton(
-              icon: const FaIcon(FontAwesomeIcons.star, size: 16),
-              tooltip: l10n.staplesRestock,
-              onPressed: () => _restock(context, ref),
-            ),
-            IconButton(
-              icon: const FaIcon(FontAwesomeIcons.utensils, size: 17),
-              tooltip: l10n.mealNewTitle,
-              onPressed: () => _createMeal(context, ref),
-            ),
-            IconButton(
-              icon: const FaIcon(FontAwesomeIcons.cartShopping, size: 18),
-              tooltip: l10n.listDetailShoppingMode,
-              onPressed: () =>
-                  context.push('/list/${list.id}/shop', extra: list),
+            PopupMenuButton<String>(
+              icon: AppIcon(AppGlyph.more, color: palette.ink),
+              onSelected: (action) {
+                switch (action) {
+                  case 'restock':
+                    _restock(context, ref);
+                  case 'meal':
+                    _createMeal(context, ref);
+                  case 'clear':
+                    _clearTicked(context, ref);
+                  case 'quick':
+                    showAppSheet<void>(
+                      context: context,
+                      title: l10n.homeAisles,
+                      builder: (_) => QuickAddAisles(listId: list.id),
+                    );
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'meal', child: Text(l10n.mealNewTitle)),
+                PopupMenuItem(value: 'quick', child: Text(l10n.homeAisles)),
+                PopupMenuItem(
+                  value: 'restock',
+                  child: Text(l10n.staplesRestock),
+                ),
+                if (productsAsync.valueOrNull?.any(
+                      (p) => p.mealId == null && p.isChecked,
+                    ) ??
+                    false)
+                  PopupMenuItem(
+                    value: 'clear',
+                    child: Text(l10n.listClearTicked),
+                  ),
+              ],
             ),
           ],
         ),
         body: Column(
           children: [
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  Insets.lg,
-                  Insets.lg,
-                  Insets.lg,
-                  Insets.xl,
+              child: productsAsync.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: SkeletonRows(count: 3),
                 ),
-                children: [
-                  mealsAsync.when(
-                    loading: () => const SkeletonRows(count: 2),
-                    error: (_, __) => ErrorState(
-                      title: l10n.listDetailMealsError,
-                      onRetry: () => ref.invalidate(_mealsProvider(list.id)),
-                    ),
-                    data: (meals) {
-                      if (meals.isEmpty) return const SizedBox.shrink();
-                      return Column(
-                        children: [
-                          for (final meal in meals) ...[
-                            _MealCard(list: list, meal: meal),
-                            const SizedBox(height: Insets.md),
+                error: (_, __) => ErrorState(
+                  title: l10n.listDetailItemsError,
+                  onRetry: () => ref.invalidate(_productsProvider(list.id)),
+                ),
+                data: (products) {
+                  final picked = products.where((p) => p.isChecked).length;
+                  final estimated = products.fold<double>(
+                    0,
+                    (total, product) => total + (product.price ?? 0),
+                  );
+                  final mealNames = {
+                    for (final meal in meals) meal.id: meal.name,
+                  };
+                  final byAisle = <ProductCategory, List<Product>>{};
+                  final byMeal = <String?, List<Product>>{};
+                  for (final product in products) {
+                    byAisle
+                        .putIfAbsent(
+                          ShoppingListRepository.aisleOf(product),
+                          () => [],
+                        )
+                        .add(product);
+                    byMeal.putIfAbsent(product.mealId, () => []).add(product);
+                  }
+
+                  Widget rows(List<Product> entries) => AppCardList(
+                    showDividers: false,
+                    children: [
+                      for (final product in entries)
+                        ProductRow(
+                          key: ValueKey(product.id),
+                          name: product.name,
+                          amount: '${product.quantity} ${product.unit}'.trim(),
+                          details: [
+                            if (grouping != _ListGrouping.meal)
+                              ?mealNames[product.mealId],
+                            if (product.price case final price?)
+                              context.money(price),
+                            ?changedByLabel(
+                              context,
+                              product,
+                              names: memberNames,
+                              me: me,
+                            ),
+                          ].join(' · '),
+                          checked: product.isChecked,
+                          onToggle: (value) => ref
+                              .read(shoppingListRepositoryProvider)
+                              .toggleProductChecked(product.id, value),
+                          onLongPress: () =>
+                              _openItemSheet(context, ref, product, meals),
+                          trailing: IconButton(
+                            icon: AppIcon(
+                              AppGlyph.more,
+                              color: palette.inkFaint,
+                            ),
+                            tooltip: l10n.itemActions,
+                            onPressed: () =>
+                                _openItemSheet(context, ref, product, meals),
+                          ),
+                        ),
+                    ],
+                  );
+
+                  final alphabetic = grouping == _ListGrouping.name
+                      ? (products.toList()..sort(
+                          (a, b) => a.name.toLowerCase().compareTo(
+                            b.name.toLowerCase(),
+                          ),
+                        ))
+                      : const <Product>[];
+
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                    children: [
+                      AppCard(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    l10n.progressPickedUp(
+                                      picked,
+                                      products.length,
+                                    ),
+                                    style: AppText.body.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                if (estimated > 0)
+                                  Text(
+                                    '≈ ${context.money(estimated)}',
+                                    style: AppText.caption.copyWith(
+                                      color: palette.inkFaint,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            AppProgressBar(
+                              done: picked,
+                              total: products.length,
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton.icon(
+                              onPressed: () => context.push(
+                                '/list/${list.id}/shop',
+                                extra: list,
+                              ),
+                              icon: AppIcon(
+                                AppGlyph.cart,
+                                color: palette.onAccent,
+                              ),
+                              label: Text(l10n.heroStartShopping),
+                            ),
                           ],
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: Insets.sm),
-                  QuickAddAisles(listId: list.id),
-                  const SizedBox(height: Insets.lg),
-                  SectionLabel(
-                    icon: FontAwesomeIcons.basketShopping,
-                    label: l10n.listDetailOtherItems,
-                    color: palette.inkMuted,
-                    // Appears with the first tick and goes with the last, so
-                    // it arrives rather than popping: a short fade, scaled
-                    // from just under full size toward the edge it sits on.
-                    trailing: AnimatedSwitcher(
-                      duration: Motion.fast,
-                      // Out of the way quicker than it came.
-                      reverseDuration: Motion.fast ~/ 2,
-                      switchInCurve: Motion.enter,
-                      switchOutCurve: Motion.enter,
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: animation,
-                        child: context.reduceMotion
-                            ? child
-                            : ScaleTransition(
-                                scale: Tween<double>(
-                                  begin: 0.95,
-                                  end: 1,
-                                ).animate(animation),
-                                alignment: Alignment.centerRight,
-                                child: child,
-                              ),
+                        ),
                       ),
-                      child: ticked == 0
-                          ? const SizedBox.shrink()
-                          : TextButton.icon(
-                              onPressed: () => _clearTicked(context, ref),
-                              icon: const FaIcon(
-                                FontAwesomeIcons.broom,
-                                size: 13,
-                              ),
-                              label: Text(l10n.listClearTicked),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: Insets.md),
-                  unassignedAsync.when(
-                    loading: () => const SkeletonRows(count: 2),
-                    error: (_, __) => ErrorState(
-                      title: l10n.listDetailItemsError,
-                      onRetry: () =>
-                          ref.invalidate(_unassignedProductsProvider(list.id)),
-                    ),
-                    data: (products) {
-                      if (products.isEmpty) {
-                        return InlineNote(
-                          message: l10n.listDetailUnassignedNote,
-                        );
-                      }
-                      return AppCardList(
-                        dividerIndent: ProductRow.artIndent,
-                        tint: palette.inkMuted,
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
                         children: [
-                          for (final product in products)
-                            ProductRow(
-                              key: ValueKey(product.id),
-                              name: product.name,
-                              art: Art.of(
-                                ShoppingListRepository.aisleOf(product),
-                              ),
-                              details: [
-                                '${product.quantity} ${product.unit}'.trim(),
-                                if (product.price != null)
-                                  context.money(product.price!),
-                                ?changedByLabel(
-                                  context,
-                                  product,
-                                  names:
-                                      ref
-                                          .watch(
-                                            memberNamesProvider(product.listId),
+                          for (final (option, label) in [
+                            (_ListGrouping.aisle, l10n.listGroupAisle),
+                            (_ListGrouping.meal, l10n.listGroupMeal),
+                            (_ListGrouping.name, l10n.listGroupName),
+                          ])
+                            SelectionPill(
+                              label: label,
+                              selected: grouping == option,
+                              onTap: () =>
+                                  ref
+                                          .read(
+                                            _groupingProvider(list.id).notifier,
                                           )
-                                          .valueOrNull ??
-                                      const {},
-                                  me: ref.watch(currentUserIdProvider),
-                                ),
-                              ].where((part) => part.isNotEmpty).join(' · '),
-                              checked: product.isChecked,
-                              onToggle: (value) => ref
-                                  .read(shoppingListRepositoryProvider)
-                                  .toggleProductChecked(product.id, value),
-                              onLongPress: () => _openItemSheet(
-                                context,
-                                ref,
-                                product,
-                                mealsAsync.valueOrNull ?? const [],
-                              ),
-                              trailing: IconButton(
-                                icon: const FaIcon(
-                                  FontAwesomeIcons.ellipsisVertical,
-                                  size: 16,
-                                ),
-                                tooltip: l10n.itemActions,
-                                onPressed: () => _openItemSheet(
-                                  context,
-                                  ref,
-                                  product,
-                                  mealsAsync.valueOrNull ?? const [],
-                                ),
-                              ),
+                                          .state =
+                                      option,
                             ),
                         ],
-                      );
-                    },
-                  ),
-                ],
+                      ),
+                      if (mealsAsync.hasError)
+                        ErrorState(
+                          title: l10n.listDetailMealsError,
+                          onRetry: () =>
+                              ref.invalidate(_mealsProvider(list.id)),
+                        ),
+                      if (meals.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final meal in meals)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    end: 10,
+                                  ),
+                                  child: _MealCard(
+                                    list: list,
+                                    meal: meal,
+                                    products: byMeal[meal.id] ?? const [],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (products.isEmpty) ...[
+                        const SizedBox(height: 20),
+                        InlineNote(message: l10n.listDetailUnassignedNote),
+                      ],
+                      if (grouping == _ListGrouping.aisle)
+                        for (final category in aisleOrder)
+                          if (byAisle[category] case final entries?) ...[
+                            const SizedBox(height: 20),
+                            SectionLabel(
+                              icon: category.icon,
+                              art: Art.of(category),
+                              tile: palette.aisleTile(category),
+                              label: category.label(l10n),
+                              color: palette.aisle(category),
+                              countLabel: l10n.shopLeftCount(
+                                entries.where((p) => !p.isChecked).length,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            rows(entries),
+                          ],
+                      if (grouping == _ListGrouping.meal)
+                        for (final entry in byMeal.entries) ...[
+                          const SizedBox(height: 20),
+                          Text(
+                            mealNames[entry.key] ?? l10n.listDetailOtherItems,
+                            style: AppText.title,
+                          ),
+                          const SizedBox(height: 12),
+                          rows(entry.value),
+                        ],
+                      if (alphabetic.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        rows(alphabetic),
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
             ItemComposer(
@@ -383,70 +478,68 @@ class ListDetailScreen extends ConsumerWidget {
 class _MealCard extends ConsumerWidget {
   final ShoppingList list;
   final Meal meal;
+  final List<Product> products;
 
-  const _MealCard({required this.list, required this.meal});
+  const _MealCard({
+    required this.list,
+    required this.meal,
+    required this.products,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
-    final products =
-        ref.watch(_mealProductsProvider(meal.id)).valueOrNull ?? const [];
+    final picture = dishArt(meal.name, palette);
     final checked = products.where((p) => p.isChecked).length;
 
-    return AppCard(
-      padding: const EdgeInsets.all(Insets.lg),
-      shadowOpacity: 0.07,
-      onTap: () =>
-          context.push('/list/${list.id}/meal/${meal.id}', extra: meal),
-      onLongPress: () => _mealActions(context, ref),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Material(
+      color: palette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: palette.divider),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () =>
+            context.push('/list/${list.id}/meal/${meal.id}', extra: meal),
+        onLongPress: () => _mealActions(context, ref),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(Insets.sm),
-                decoration: BoxDecoration(
-                  color: palette.accent.withValues(
-                    alpha: palette.isDark ? 0.18 : 0.12,
-                  ),
-                  borderRadius: BorderRadius.circular(Radii.chip),
-                ),
-                child: FaIcon(
-                  FontAwesomeIcons.utensils,
-                  size: 15,
-                  color: palette.accent,
+              IllustrationTile(
+                picture.art,
+                size: 40,
+                imageSize: 34,
+                radius: 10,
+                color: picture.tile,
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      meal.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '$checked / ${products.length}',
+                      style: AppText.caption.copyWith(color: palette.inkFaint),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: Insets.md),
-              Expanded(
-                child: Text(
-                  meal.name,
-                  style: AppText.title.copyWith(color: palette.ink),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (products.isNotEmpty)
-                CountPill(label: '$checked/${products.length}'),
-              const SizedBox(width: Insets.xs),
-              FaIcon(
-                FontAwesomeIcons.chevronRight,
-                size: 13,
-                color: palette.inkFaint,
-              ),
+              const SizedBox(width: 6),
             ],
           ),
-          if (products.isNotEmpty) ...[
-            const SizedBox(height: Insets.md),
-            AppProgressBar(done: checked, total: products.length, height: 6),
-          ] else ...[
-            const SizedBox(height: Insets.sm),
-            Text(
-              context.l10n.mealCardNoIngredients,
-              style: AppText.caption.copyWith(color: palette.inkMuted),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -533,16 +626,12 @@ final _mealsProvider = StreamProvider.family<List<Meal>, String>((ref, listId) {
   return ref.watch(shoppingListRepositoryProvider).watchMeals(listId);
 });
 
-final _mealProductsProvider = StreamProvider.family<List<Product>, String>((
-  ref,
-  mealId,
-) {
-  return ref.watch(shoppingListRepositoryProvider).watchProductsForMeal(mealId);
-});
+final _productsProvider = StreamProvider.family<List<Product>, String>(
+  (ref, listId) =>
+      ref.watch(shoppingListRepositoryProvider).watchAllProducts(listId),
+);
 
-final _unassignedProductsProvider =
-    StreamProvider.family<List<Product>, String>((ref, listId) {
-      return ref
-          .watch(shoppingListRepositoryProvider)
-          .watchUnassignedProducts(listId);
-    });
+enum _ListGrouping { aisle, meal, name }
+
+final _groupingProvider = StateProvider.autoDispose
+    .family<_ListGrouping, String>((ref, listId) => _ListGrouping.aisle);

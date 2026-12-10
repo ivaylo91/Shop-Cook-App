@@ -67,23 +67,22 @@ class _AppCardState extends State<AppCard> {
     final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: palette.shadow(
-          widget.tint ?? palette.accent,
-          opacity: widget.shadowOpacity,
-        ),
+        boxShadow: [
+          if (!palette.isDark && widget.shadowOpacity > 0)
+            BoxShadow(
+              color: (widget.tint ?? palette.ink).withValues(
+                alpha: widget.shadowOpacity * 0.6,
+              ),
+              offset: const Offset(0, 2),
+              blurRadius: 8,
+            ),
+        ],
       ),
-      // Clipped Material inside the shadow decoration rather than around it,
-      // so ink ripples stay inside the rounded corners and the shadow is not
-      // clipped away with them. Frosted glass: the ground shows faintly
-      // through, and a bright rim catches the edge.
       child: ClipRRect(
         borderRadius: radius,
         child: Material(
-          color: palette.glass,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: BorderSide(color: palette.glassEdge),
-          ),
+          color: palette.card,
+          shape: RoundedRectangleBorder(borderRadius: radius),
           child: content,
         ),
       ),
@@ -116,12 +115,14 @@ class AppCardList extends StatefulWidget {
   /// Left inset for the separators, so they start after a leading control
   /// rather than cutting across it.
   final double dividerIndent;
+  final bool showDividers;
 
   const AppCardList({
     super.key,
     required this.children,
     this.tint,
     this.dividerIndent = 64,
+    this.showDividers = true,
   });
 
   @override
@@ -161,7 +162,7 @@ class _AppCardListState extends State<AppCardList> {
     final rows = Column(
       children: [
         for (var i = 0; i < children.length; i++) ...[
-          if (i > 0)
+          if (i > 0 && widget.showDividers)
             Divider(
               height: 1,
               thickness: 1,

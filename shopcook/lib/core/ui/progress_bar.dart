@@ -15,6 +15,7 @@ class AppProgressBar extends StatelessWidget {
   final int total;
   final double height;
   final Color? color;
+  final Color? track;
 
   const AppProgressBar({
     super.key,
@@ -22,6 +23,7 @@ class AppProgressBar extends StatelessWidget {
     required this.total,
     this.height = 8,
     this.color,
+    this.track,
   });
 
   @override
@@ -43,9 +45,10 @@ class AppProgressBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: value,
             minHeight: height,
-            backgroundColor: tint.withValues(
-              alpha: palette.isDark ? 0.18 : 0.12,
-            ),
+            backgroundColor: track ?? palette.sunken,
+            borderRadius: BorderRadius.circular(Radii.pill),
+            stopIndicatorRadius: 0,
+            trackGap: 0,
             valueColor: AlwaysStoppedAnimation(tint),
           ),
         ),

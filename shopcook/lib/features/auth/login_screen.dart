@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/design.dart';
 import '../../core/localization.dart';
 import '../../core/providers.dart';
+import '../../core/settings.dart';
+import '../../core/ui/ui.dart';
 import '../../data/repositories/auth_repository.dart';
 import 'auth_scaffold.dart';
 
@@ -88,25 +90,53 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // On success the router's redirect moves us to the lists screen.
   }
 
+  Future<void> _resetPassword() async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    if (!_email.text.trim().contains('@') ||
+        !_email.text.trim().contains('.')) {
+      setState(
+        () => _emailError = _email.text.trim().isEmpty
+            ? l10n.authEnterEmail
+            : l10n.authInvalidEmail,
+      );
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _formError = null;
+    });
+    final result = await ref
+        .read(authRepositoryProvider)
+        .sendPasswordReset(_email.text);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (!result.success) {
+        _formError = result.serverMessage ?? l10n.authNetworkError;
+      }
+    });
+    if (result.success) {
+      ScaffoldMessenger.of(
+        context,
+      ).replaceSnackBar(SnackBar(content: Text(l10n.authResetSent)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
     return AuthScaffold(
-      accentTitle: l10n.loginHeadline1,
-      title: l10n.loginHeadline2,
+      title: l10n.authWelcome,
       subtitle: l10n.loginSubtitle,
-      // Not translated: a name and a year read the same in both languages.
-      footer: Text(
-        '© 2026 Ivaylo Penev',
-        textAlign: TextAlign.center,
-        style: AppText.caption.copyWith(color: context.palette.inkFaint),
-      ),
+      onBack: () => context.go('/intro'),
       form: [
         AuthField(
           controller: _email,
           label: l10n.authEmail,
-          icon: FontAwesomeIcons.envelope,
+          icon: AppGlyph.email,
+          autofillHints: const [AutofillHints.email],
           keyboardType: TextInputType.emailAddress,
           errorText: _emailError,
           onChanged: _clearErrors,
@@ -114,21 +144,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         AuthField(
           controller: _password,
           label: l10n.authPassword,
-          icon: FontAwesomeIcons.lock,
+          icon: AppGlyph.lock,
+          autofillHints: const [AutofillHints.password],
           obscure: !_showPassword,
           errorText: _passwordError,
           textInputAction: TextInputAction.done,
           onSubmitted: _submit,
           onChanged: _clearErrors,
           suffix: IconButton(
-            icon: FaIcon(
-              _showPassword ? FontAwesomeIcons.eyeSlash : FontAwesomeIcons.eye,
-              size: 15,
-            ),
+            icon: AppIcon(_showPassword ? AppGlyph.eyeOff : AppGlyph.eye),
             tooltip: _showPassword
                 ? l10n.authHidePassword
                 : l10n.authShowPassword,
             onPressed: () => setState(() => _showPassword = !_showPassword),
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton(
+            onPressed: _busy ? null : _resetPassword,
+            child: Text(l10n.authForgotPassword),
           ),
         ),
         if (_formError != null) ...[
@@ -140,10 +175,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           busy: _busy,
           onPressed: _submit,
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              const Expanded(child: Divider()),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  l10n.authOr,
+                  style: AppText.caption.copyWith(
+                    color: context.palette.inkFaint,
+                  ),
+                ),
+              ),
+              const Expanded(child: Divider()),
+            ],
+          ),
+        ),
+        OutlinedButton(
+          onPressed: _busy
+              ? null
+              : () => ref.read(deviceOnlyProvider.notifier).set(true),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+          ),
+          child: Text(l10n.authUseLocally),
+        ),
       ],
       below: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               l10n.loginNoAccount,

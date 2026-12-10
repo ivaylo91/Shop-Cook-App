@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../home_widget/home_widget_sync.dart';
 import '../notifications/push.dart';
 import '../pantry/use_by_reminders.dart';
-import '../onboarding/intro.dart';
 import '../share_intake/share_intake.dart';
 import 'nav_bar.dart';
 import '../sharing/list_sync_host.dart';
@@ -27,13 +26,11 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IntroGate(
-        child: PushHost(
-          child: ListSyncHost(
-            child: HomeWidgetSync(
-              child: UseByReminders(
-                child: ShareIntake(shell: shell, child: shell),
-              ),
+      body: PushHost(
+        child: ListSyncHost(
+          child: HomeWidgetSync(
+            child: UseByReminders(
+              child: ShareIntake(shell: shell, child: shell),
             ),
           ),
         ),

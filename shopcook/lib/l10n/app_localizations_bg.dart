@@ -416,7 +416,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String progressPickedUp(int done, int total) {
-    return '$done от $total взети';
+    return '$done от $total в кошницата';
   }
 
   @override
@@ -524,7 +524,7 @@ class AppLocalizationsBg extends AppLocalizations {
   String get languageSystem => 'Като телефона';
 
   @override
-  String get settingsAccount => 'Профил';
+  String get settingsAccount => 'Акаунт';
 
   @override
   String get settingsSignedIn => 'Влязъл';
@@ -1180,7 +1180,7 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
-  String get cookModeNext => 'Напред';
+  String get cookModeNext => 'Следваща стъпка';
 
   @override
   String get cookModeBack => 'Назад';
@@ -1586,7 +1586,8 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
-  String get mealTickWhatYouHave => 'Отметни какво имаш';
+  String get mealTickWhatYouHave =>
+      'Отметни каквото имаш — останалото влиза в списъка';
 
   @override
   String get settingsEdit => 'Промени';
@@ -1599,4 +1600,142 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get loginHeadline2 => 'Готви с радост.';
+
+  @override
+  String get navHome => 'Начало';
+
+  @override
+  String get homeNextShop => 'Следващо пазаруване';
+
+  @override
+  String get homeTonight => 'Тази вечер';
+
+  @override
+  String get homeCook => 'Готви';
+
+  @override
+  String get homeGoodMorning => 'Добро утро';
+
+  @override
+  String get homeGoodAfternoon => 'Добър ден';
+
+  @override
+  String get homeGoodEvening => 'Добър вечер';
+
+  @override
+  String homeShopAisles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count отдела',
+      one: '1 отдел',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeShopMeals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ястия',
+      one: '1 ястие',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shoppingTitle => 'Пазаруване';
+
+  @override
+  String shopLeftCount(int count) {
+    return 'Остават $count';
+  }
+
+  @override
+  String shopFindCount(int count) {
+    return 'Остават $count';
+  }
+
+  @override
+  String shopBasketTotal(int total) {
+    return 'от $total в кошницата';
+  }
+
+  @override
+  String get listGroupAisle => 'По отдел';
+
+  @override
+  String get listGroupMeal => 'По ястие';
+
+  @override
+  String get listGroupName => 'А–Я';
+
+  @override
+  String listSharedWith(String name) {
+    return 'Споделен с $name';
+  }
+
+  @override
+  String get planThisWeek => 'Тази седмица';
+
+  @override
+  String get pantryDescription =>
+      'Това, което вече имаш в кухнята. Докосни продукт, за да зададеш срок.';
+
+  @override
+  String get pantryUseSoon => 'Използвай скоро';
+
+  @override
+  String get pantryCookWithThese => 'Готви с тези продукти';
+
+  @override
+  String get settingsPreferences => 'Предпочитания';
+
+  @override
+  String get settingsReminders => 'Напомняния';
+
+  @override
+  String get authWelcome => 'Добре дошли отново';
+
+  @override
+  String get authForgotPassword => 'Забравена парола?';
+
+  @override
+  String get authResetSent =>
+      'Ако има акаунт с този имейл, ще получиш връзка за нова парола.';
+
+  @override
+  String get authUseLocally => 'Използвай само на този телефон';
+
+  @override
+  String get authOr => 'или';
+
+  @override
+  String get introHaveAccount => 'Вече имам акаунт';
+
+  @override
+  String get introExampleItem => '2 кг картофи';
+
+  @override
+  String get introExampleAisle => 'Плодове и зеленчуци · отдел 1';
+
+  @override
+  String get mealOnList => 'В списъка';
+
+  @override
+  String get cookModeVoiceHint => 'Докосни и кажи „напред“ или „назад“';
+
+  @override
+  String get authSharingRequiresAccount =>
+      'Влез в акаунт, за да споделяш списъци.';
+
+  @override
+  String get authResetTitle => 'Избери нова парола';
+
+  @override
+  String get authResetSave => 'Запази паролата';
+
+  @override
+  String get settingsEnableReminders => 'Разреши известията';
 }
