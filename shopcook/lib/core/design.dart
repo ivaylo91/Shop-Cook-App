@@ -10,6 +10,9 @@ abstract final class Insets {
   static const lg = 16.0;
   static const xl = 24.0;
   static const xxl = 32.0;
+
+  /// Between [lg] and [xl], for the recipe page's wider margins.
+  static const lg2 = 20.0;
 }
 
 abstract final class Radii {
@@ -19,6 +22,12 @@ abstract final class Radii {
   /// The one banner at the top of a screen, a touch rounder than a card.
   static const hero = 28.0;
   static const pill = 999.0;
+
+  static const sm = 8.0;
+  static const md = 12.0;
+
+  /// The top corners of a sheet laid over a picture.
+  static const sheet = 28.0;
 }
 
 /// One vocabulary for movement, so a check-off on one screen feels like a
@@ -111,6 +120,28 @@ abstract final class AppText {
     height: 16 / 12,
     fontWeight: FontWeight.w600,
     letterSpacing: 0.8,
+  );
+
+  /// A page title below the display sizes, in the heading face.
+  static const titleLarge = TextStyle(
+    fontFamily: 'Literata',
+    fontSize: 22,
+    fontWeight: FontWeight.w600,
+    height: 28 / 22,
+    letterSpacing: -0.2,
+  );
+  static const headline = title;
+  static const bodyStrong = TextStyle(
+    fontFamily: 'Onest',
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
+    height: 24 / 16,
+  );
+  static const label = TextStyle(
+    fontFamily: 'Onest',
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 20 / 14,
   );
   static const number = TextStyle(
     fontFamily: 'Onest',
@@ -213,6 +244,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
   Color get dangerSoft =>
       isDark ? const Color(0xFF43231C) : const Color(0xFFFBE1DA);
   Color get onDanger => isDark ? const Color(0xFF43231C) : Colors.white;
+  Color get tomato => danger;
+  Color get accentPressed => onAccentSoft;
+  List<BoxShadow> get cardShadow => shadow(ink, opacity: 0.06);
   Color get heroInk => onAccentSoft;
   Color get floating => card;
   Color get glass => card;

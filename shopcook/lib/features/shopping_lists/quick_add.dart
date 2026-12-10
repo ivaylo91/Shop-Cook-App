@@ -11,11 +11,8 @@ import '../products/item_composer.dart' show productSuggestionsProvider;
 import '../shopping/category_label.dart';
 import '../shopping/product_category.dart';
 
-/// A row of aisle tiles at the top of a list: tap one and the things you
-/// usually buy from that aisle come up, each one tap from the list.
-///
-/// For the weekly shop typed from memory, where "what did we need from the
-/// dairy?" is easier to answer from a short list than from a blank field.
+/// A horizontal row of aisle tiles: tap one and the things you usually buy
+/// from that aisle come up, each one tap from the list.
 class QuickAddAisles extends StatelessWidget {
   final String listId;
 
@@ -24,10 +21,9 @@ class QuickAddAisles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 112,
+      height: 104,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        // Flush with the cards under it, and able to scroll to the edge.
         clipBehavior: Clip.none,
         itemCount: ProductCategory.values.length,
         separatorBuilder: (_, __) => const SizedBox(width: Insets.sm),
@@ -45,19 +41,24 @@ class QuickAddAisles extends StatelessWidget {
   }
 }
 
-/// The aisles as a grid of four across, for the home screen: every aisle
-/// but "other", which has no starters to offer.
+/// The aisles as a grid of four across on the Home screen.
+///
+/// By default shows the 4 primary supermarket aisles (matching Figma Screen 01);
+/// tapping "All" toggles [showAll] to reveal all 8 aisles.
 class AisleGrid extends StatelessWidget {
   final String listId;
+  final bool showAll;
 
-  const AisleGrid({super.key, required this.listId});
+  const AisleGrid({super.key, required this.listId, this.showAll = false});
 
   @override
   Widget build(BuildContext context) {
-    final aisles = [
+    final all = [
       for (final category in ProductCategory.values)
         if (category != ProductCategory.other) category,
     ];
+    final aisles = showAll ? all : all.take(4).toList();
+
     return LayoutBuilder(
       builder: (context, constraints) {
         const columns = 4;
@@ -71,8 +72,6 @@ class AisleGrid extends StatelessWidget {
                 child: Center(
                   child: AisleTile(
                     category: category,
-                    // The full name on two lines: "Плодове и зеленчуци"
-                    // cut to "Плодове и …" said less than nothing.
                     width: width,
                     maxLines: 2,
                     onTap: () =>
@@ -87,7 +86,8 @@ class AisleGrid extends StatelessWidget {
   }
 }
 
-/// One aisle: its picture on its own pastel tile, and its name.
+/// One aisle: a `64×64` rounded-16 pastel tile with a clean line icon, and its
+/// label underneath — matching Figma `Category Tile` (node `3:50`).
 class AisleTile extends StatelessWidget {
   final ProductCategory category;
   final VoidCallback onTap;
@@ -98,8 +98,8 @@ class AisleTile extends StatelessWidget {
     super.key,
     required this.category,
     required this.onTap,
-    this.width = 76,
-    this.maxLines = 1,
+    this.width = 80,
+    this.maxLines = 2,
   });
 
   @override
@@ -118,28 +118,14 @@ class AisleTile extends StatelessWidget {
             width: width,
             child: Column(
               children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: palette.aisleTile(category),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Illustration(Art.of(category), size: 50),
-                ),
-                const SizedBox(height: 6),
+                AisleBadge.tile(category: category),
+                const SizedBox(height: Insets.sm),
                 Text(
                   label,
                   maxLines: maxLines,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.caption.copyWith(
-                    fontSize: 12,
-                    height: 1.2,
-                    color: palette.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppText.caption.copyWith(color: palette.ink),
                 ),
               ],
             ),
@@ -195,12 +181,7 @@ class _QuickAddSheet extends ConsumerStatefulWidget {
 }
 
 class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
-  /// Added from this sheet, so a chip shows it went on.
   final _added = <String>{};
-
-  /// The chips as they were when the sheet opened. Kept, because an add
-  /// puts the item into the history, which would otherwise re-sort the
-  /// chips under the finger reaching for the next one.
   List<String>? _names;
 
   Future<void> _add(String name) async {
@@ -224,7 +205,6 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
       history: [for (final s in suggestions) (name: s.name, uses: s.uses)],
       starters: starterItems(widget.aisle, language),
     );
-    // Fixed once the history has loaded; until then, follow it.
     if (suggestionsAsync.hasValue) _names ??= computed;
     final names = _names ?? computed;
 
@@ -234,7 +214,7 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: Illustration(Art.of(widget.aisle), size: 96)),
+          Center(child: AisleBadge.tile(category: widget.aisle)),
           const SizedBox(height: Insets.md),
           Text(
             l10n.quickAddHint,
@@ -261,6 +241,7 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
                         ),
                         backgroundColor: palette.accent,
                         side: BorderSide.none,
+                        shape: const StadiumBorder(),
                         onPressed: () {},
                       )
                     : ActionChip(
@@ -270,8 +251,9 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
                           color: palette.accent,
                         ),
                         label: Text(name),
-                        backgroundColor: palette.glass,
+                        backgroundColor: palette.card,
                         side: BorderSide(color: palette.divider),
+                        shape: const StadiumBorder(),
                         onPressed: () => _add(name),
                       ),
             ],

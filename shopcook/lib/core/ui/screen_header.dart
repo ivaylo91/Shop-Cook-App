@@ -12,22 +12,31 @@ import 'app_icon.dart';
 class RoundIconButton extends StatelessWidget {
   final FaIconData? icon;
   final AppGlyph? glyph;
+  final IconData? materialIcon;
   final String tooltip;
   final VoidCallback? onPressed;
   final double size;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
+  final Color? borderColor;
 
   const RoundIconButton({
     super.key,
     this.icon,
     this.glyph,
+    this.materialIcon,
     required this.tooltip,
     required this.onPressed,
     this.size = 44,
-  }) : assert(icon != null || glyph != null);
+    this.backgroundColor,
+    this.foregroundColor,
+    this.borderColor,
+  }) : assert(icon != null || glyph != null || materialIcon != null);
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final fg = foregroundColor ?? palette.ink;
 
     return Tooltip(
       message: tooltip,
@@ -37,8 +46,12 @@ class RoundIconButton extends StatelessWidget {
         excludeSemantics: true,
         child: PressScale(
           child: Material(
-            color: palette.floating,
-            shape: const CircleBorder(),
+            color: backgroundColor ?? palette.floating,
+            shape: CircleBorder(
+              side: borderColor == null
+                  ? BorderSide.none
+                  : BorderSide(color: borderColor!),
+            ),
             shadowColor: Colors.transparent,
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -51,9 +64,11 @@ class RoundIconButton extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: palette.shadow(palette.accent, opacity: 0.08),
                 ),
-                child: glyph == null
-                    ? FaIcon(icon, size: 17, color: palette.ink)
-                    : AppIcon(glyph!, color: palette.ink),
+                child: materialIcon != null
+                    ? Icon(materialIcon, size: 20, color: fg)
+                    : glyph == null
+                    ? FaIcon(icon, size: 17, color: fg)
+                    : AppIcon(glyph!, color: fg),
               ),
             ),
           ),
