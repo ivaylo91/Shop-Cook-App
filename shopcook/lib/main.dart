@@ -19,6 +19,7 @@ const _slowMo = int.fromEnvironment('SLOWMO');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_slowMo > 1) timeDilation = _slowMo.toDouble();
+  SupabaseConfig.ensureConfigured();
   await Supabase.initialize(
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.publishableKey,

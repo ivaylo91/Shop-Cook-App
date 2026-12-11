@@ -290,10 +290,16 @@ When adding a column: add it to the table, add an `if (from < n)` step, bump
 
 ## Running it
 
+The Supabase URL and publishable key come from `.env` (git-ignored) at
+build time. Copy `.env.example` to `.env` and fill it in, then:
+
 ```bash
 flutter pub get
-flutter run
+flutter run --dart-define-from-file=.env
 ```
+
+A build without it stops at startup with "Supabase is not configured".
+In VS Code, the `ShopCook` launch configuration passes the flag.
 
 If you change the Drift schema in `lib/data/local/database.dart`, regenerate the generated code:
 
@@ -304,7 +310,7 @@ dart run build_runner build --delete-conflicting-outputs
 ## Building an APK
 
 ```bash
-flutter build apk --release
+flutter build apk --release --dart-define-from-file=.env
 # -> build/app/outputs/flutter-apk/app-release.apk
 ```
 
@@ -366,7 +372,7 @@ but it takes days. Without `key.properties`, release builds fall back to the
 debug key.
 
 ```bash
-flutter build appbundle --release
+flutter build appbundle --release --dart-define-from-file=.env
 # -> build/app/outputs/bundle/release/app-release.aab  (upload this to Play)
 ```
 
@@ -379,7 +385,7 @@ its lists. To keep installing over a development copy, sign the test APK
 with the debug key:
 
 ```bash
-SHOPCOOK_DEBUG_SIGNING=1 flutter build apk --release --split-per-abi
+SHOPCOOK_DEBUG_SIGNING=1 flutter build apk --release --split-per-abi --dart-define-from-file=.env
 ```
 
 **Account deletion** (a Play requirement for apps with accounts): Settings
@@ -724,7 +730,7 @@ theme and language choice, which live in the same file.
 ## Supabase project
 
 - Project ref: `wqidsbhicyfufncxyqww`
-- URL and publishable key are in `lib/core/supabase_config.dart` (the publishable key is safe to ship client-side).
+- URL and publishable key are in `.env` (git-ignored), read by `lib/core/supabase_config.dart` (the publishable key is safe to ship client-side).
 
 ## Not built yet
 

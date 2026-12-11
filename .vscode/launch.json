@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ShopCook",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "shopcook",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=.env"]
+    },
+    {
+      "name": "ShopCook (release)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "shopcook",
+      "program": "lib/main.dart",
+      "flutterMode": "release",
+      "args": ["--dart-define-from-file=.env"]
+    }
+  ]
+}
