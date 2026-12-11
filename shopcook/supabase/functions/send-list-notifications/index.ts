@@ -60,10 +60,21 @@ function base64Url(input: ArrayBuffer | string): string {
 
 /// The key file as pasted into the secret. Also accepts its contents
 /// without the outer braces, which is what selecting "everything inside"
-/// in an editor copies.
+/// in an editor copies, and the whole file base64-encoded, which survives
+/// any field that mangles quotes or line breaks.
 function readAccount(raw: string): ServiceAccount | null {
   const text = raw.trim();
-  for (const candidate of [text, `{${text.replace(/,\s*$/, "")}}`]) {
+  let decoded = "";
+  try {
+    decoded = new TextDecoder().decode(
+      Uint8Array.from(atob(text), (c) => c.charCodeAt(0)),
+    );
+  } catch {
+    // Not base64.
+  }
+  for (
+    const candidate of [text, `{${text.replace(/,\s*$/, "")}}`, decoded]
+  ) {
     try {
       const parsed = JSON.parse(candidate);
       if (parsed?.private_key && parsed?.client_email && parsed?.project_id) {

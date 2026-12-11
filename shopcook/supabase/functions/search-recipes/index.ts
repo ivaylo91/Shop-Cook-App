@@ -127,7 +127,10 @@ async function searchWeb(
 ): Promise<RecipeResult[]> {
   const apiKey = Deno.env.get("GOOGLE_CSE_KEY");
   const cx = Deno.env.get("GOOGLE_CSE_CX");
-  if (!apiKey || !cx) return [];
+  if (!apiKey || !cx) {
+    console.error("custom search: secrets", { key: !!apiKey, cx: !!cx });
+    return [];
+  }
 
   const params = new URLSearchParams({
     key: apiKey,
@@ -141,9 +144,14 @@ async function searchWeb(
   const res = await fetch(
     `https://www.googleapis.com/customsearch/v1?${params}`,
   );
-  if (!res.ok) return [];
+  if (!res.ok) {
+    // Google's reason (a disabled API, a bad engine id), never the key.
+    console.error("custom search:", res.status, (await res.text()).slice(0, 300));
+    return [];
+  }
   const json = await res.json();
   const items = Array.isArray(json.items) ? json.items : [];
+  console.log("custom search: items", items.length);
 
   return items.map((item: Record<string, unknown>): RecipeResult => {
     const pagemap = item.pagemap as Record<string, unknown> | undefined;
@@ -201,7 +209,10 @@ Deno.serve(async (req: Request) => {
 
     const [videoResults, webResults] = await Promise.all([
       searchYouTube(query, locale).catch(() => []),
-      searchWeb(query, locale).catch(() => []),
+      searchWeb(query, locale).catch((err) => {
+        console.error("custom search: failed", String(err));
+        return [];
+      }),
     ]);
 
     return new Response(
