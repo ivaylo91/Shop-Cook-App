@@ -70,6 +70,14 @@ android {
             }
         }
     }
+
+    // Under AGP 9.3.1 the release-only lint pass (lintVital) crashes inside
+    // lint itself while analysing the url_launcher_android plugin
+    // (CommentDetector on UrlLauncher.java), failing every release build.
+    // It is a check only; skipping it does not change the APK.
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
