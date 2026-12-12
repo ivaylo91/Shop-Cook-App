@@ -491,7 +491,7 @@ class _DeleteAccountButtonState extends ConsumerState<_DeleteAccountButton> {
     final deleted = await auth.deleteAccount();
     if (deleted) {
       await database.deleteUserData(userId);
-      await preferences.remove(weeklyMenuStorageKey(userId));
+      await clearWeeklyMenu(preferences, userId);
       await clearHomeWidget();
     } else if (mounted) {
       setState(() => _busy = false);

@@ -7,6 +7,7 @@ import '../data/local/database.dart';
 import '../data/remote/recipe_import_api.dart';
 import '../data/remote/recipe_search_api.dart';
 import '../data/remote/shared_list_remote.dart';
+import '../data/remote/weekly_menu_remote.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/recipe_repository.dart';
 import '../data/repositories/shopping_list_repository.dart';
@@ -67,6 +68,12 @@ final recipeRepositoryProvider = Provider<RecipeRepository>((ref) {
     ref.watch(recipeSearchApiProvider),
     importApi: ref.watch(recipeImportApiProvider),
   );
+});
+
+/// Where an account's weekly menu is kept on the server. Null keeps the
+/// menu on this phone only, as tests without Supabase do.
+final weeklyMenuRemoteProvider = Provider<WeeklyMenuRemote?>((ref) {
+  return SupabaseWeeklyMenuRemote(Supabase.instance.client);
 });
 
 final listSyncProvider = Provider<ListSync>((ref) {

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers.dart';
 import '../../core/settings.dart';
@@ -272,10 +274,44 @@ bool _skips(MenuProduct product, Set<String> exclusions) {
 
 String weeklyMenuStorageKey(String owner) => 'weeklyMenu.$owner';
 
+/// The server version the phone's copy was last in step with.
+String _syncedVersionKey(String owner) => 'weeklyMenu.$owner.synced';
+
+/// Set while the phone has a change the server has not taken yet.
+String _pendingKey(String owner) => 'weeklyMenu.$owner.pending';
+
+/// Forgets [owner]'s weekly menu on this phone, with its sync state.
+Future<void> clearWeeklyMenu(SharedPreferences preferences, String owner) =>
+    Future.wait([
+      preferences.remove(weeklyMenuStorageKey(owner)),
+      preferences.remove(_syncedVersionKey(owner)),
+      preferences.remove(_pendingKey(owner)),
+    ]);
+
+WeeklyMenu? _decode(Object? json) {
+  try {
+    return WeeklyMenu.fromJson(json as Map<String, dynamic>);
+  } on FormatException {
+    return null;
+  } on TypeError {
+    return null;
+  } on StateError {
+    return null;
+  } on ArgumentError {
+    return null;
+  }
+}
+
 final weeklyMenuProvider = NotifierProvider<WeeklyMenuController, WeeklyMenu?>(
   WeeklyMenuController.new,
 );
 
+/// The phone's copy is what the screens read; an account's menu is also
+/// kept in `weekly_menus` so it follows the user to another phone.
+///
+/// Last save wins. A change made offline stays marked pending and is sent
+/// at the next sync, ahead of anything the server holds; otherwise a newer
+/// server version replaces the phone's copy.
 class WeeklyMenuController extends Notifier<WeeklyMenu?> {
   @override
   WeeklyMenu? build() {
@@ -284,16 +320,11 @@ class WeeklyMenuController extends Notifier<WeeklyMenu?> {
     final raw = ref
         .watch(sharedPreferencesProvider)
         .getString(weeklyMenuStorageKey(owner));
+    if (owner != deviceOnlyUserId) Future.microtask(() => _sync(owner));
     if (raw == null) return null;
     try {
-      return WeeklyMenu.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      return _decode(jsonDecode(raw));
     } on FormatException {
-      return null;
-    } on TypeError {
-      return null;
-    } on StateError {
-      return null;
-    } on ArgumentError {
       return null;
     }
   }
@@ -301,10 +332,72 @@ class WeeklyMenuController extends Notifier<WeeklyMenu?> {
   Future<void> save(WeeklyMenu menu) async {
     final owner = ref.read(currentUserIdProvider);
     if (owner == null) return;
-    final saved = await ref
-        .read(sharedPreferencesProvider)
-        .setString(weeklyMenuStorageKey(owner), jsonEncode(menu.toJson()));
+    final preferences = ref.read(sharedPreferencesProvider);
+    final saved = await preferences.setString(
+      weeklyMenuStorageKey(owner),
+      jsonEncode(menu.toJson()),
+    );
     if (!saved) throw StateError('Could not save the weekly menu');
     if (ref.read(currentUserIdProvider) == owner) state = menu;
+    if (owner == deviceOnlyUserId) return;
+    await preferences.setBool(_pendingKey(owner), true);
+    unawaited(_push(owner));
+  }
+
+  /// Brings the phone and the server into step. Offline, nothing changes
+  /// and the next sync tries again.
+  Future<void> _sync(String owner) async {
+    try {
+      final remote = ref.read(weeklyMenuRemoteProvider);
+      if (remote == null) return;
+      final preferences = ref.read(sharedPreferencesProvider);
+      final hasLocal =
+          preferences.getString(weeklyMenuStorageKey(owner)) != null;
+      if (hasLocal && (preferences.getBool(_pendingKey(owner)) ?? false)) {
+        await _push(owner);
+        return;
+      }
+      final stored = await remote.fetch(owner);
+      if (stored == null) {
+        if (hasLocal) await _push(owner);
+        return;
+      }
+      if (stored.version == preferences.getString(_syncedVersionKey(owner))) {
+        return;
+      }
+      final menu = _decode(stored.menu);
+      if (menu == null) return;
+      // A save made while the fetch was out is newer than what came back.
+      if (preferences.getBool(_pendingKey(owner)) ?? false) return;
+      await preferences.setString(
+        weeklyMenuStorageKey(owner),
+        jsonEncode(stored.menu),
+      );
+      await preferences.setString(_syncedVersionKey(owner), stored.version);
+      if (ref.read(currentUserIdProvider) == owner) state = menu;
+    } catch (_) {
+      // Offline or refused: the phone's copy stands until the next sync.
+    }
+  }
+
+  Future<void> _push(String owner) async {
+    try {
+      final remote = ref.read(weeklyMenuRemoteProvider);
+      if (remote == null) return;
+      final preferences = ref.read(sharedPreferencesProvider);
+      final raw = preferences.getString(weeklyMenuStorageKey(owner));
+      if (raw == null) return;
+      final version = await remote.push(
+        owner,
+        jsonDecode(raw) as Map<String, dynamic>,
+      );
+      // Only clear the mark if no newer save arrived while this one was out.
+      if (preferences.getString(weeklyMenuStorageKey(owner)) == raw) {
+        await preferences.setBool(_pendingKey(owner), false);
+      }
+      await preferences.setString(_syncedVersionKey(owner), version);
+    } catch (_) {
+      // Stays pending; the next sync sends it.
+    }
   }
 }

@@ -35,6 +35,7 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
           currentUserIdProvider.overrideWithValue('weekly-menu-test'),
+          weeklyMenuRemoteProvider.overrideWithValue(null),
         ],
       );
       addTearDown(container.dispose);
