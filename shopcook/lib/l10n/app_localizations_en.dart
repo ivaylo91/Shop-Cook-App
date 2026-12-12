@@ -1966,4 +1966,419 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shopFinishAllDone => 'All items are in the cart';
+
+  @override
+  String get menuContinue => 'Continue';
+
+  @override
+  String menuStep(int step) {
+    return 'Step $step of 6';
+  }
+
+  @override
+  String get menuBudgetTitle => 'Who are we\ncooking for';
+
+  @override
+  String get menuBudgetIntro =>
+      'Set a weekly budget and how many people eat. Recipes and the shopping list are sized to match.';
+
+  @override
+  String get menuBudget => 'Weekly budget';
+
+  @override
+  String get menuBudgetHint => 'Covers groceries for all 21 meals';
+
+  @override
+  String get menuBudgetInvalid => 'Enter a weekly budget greater than zero.';
+
+  @override
+  String get menuPeople => 'People eating';
+
+  @override
+  String get menuPortions => 'Adult portions';
+
+  @override
+  String menuPerDay(String amount) {
+    return 'About $amount per person a day';
+  }
+
+  @override
+  String get menuFewerPeople => 'Fewer people';
+
+  @override
+  String get menuMorePeople => 'More people';
+
+  @override
+  String get menuCuisinesTitle => 'Pick the kitchens\nyou love most';
+
+  @override
+  String menuCuisinesIntro(int count) {
+    return 'Choose up to five. Selected: $count.';
+  }
+
+  @override
+  String get menuExclusionsTitle => 'Anything you\nwould rather skip';
+
+  @override
+  String get menuExclusionsIntro =>
+      'We leave these out of the menu. Add ingredients you avoid here.';
+
+  @override
+  String get menuSearchProducts => 'Search products';
+
+  @override
+  String get menuSearchPlaceholder => 'Mushrooms, coriander…';
+
+  @override
+  String get menuSkipped => 'Skipped';
+
+  @override
+  String get menuSuggestions => 'Often skipped';
+
+  @override
+  String menuAddExclusion(String product) {
+    return 'Skip $product';
+  }
+
+  @override
+  String get menuAppliancesTitle => 'What is in\nyour kitchen';
+
+  @override
+  String get menuAppliancesIntro => 'We only suggest recipes you can cook.';
+
+  @override
+  String get menuStoresTitle => 'Where do you\nusually shop';
+
+  @override
+  String get menuStoresIntro =>
+      'Pick up to three. We use reference prices for these stores.';
+
+  @override
+  String get menuReferencePrices => 'Reference prices';
+
+  @override
+  String get menuEstimateNotice =>
+      'Prices are planning estimates, and can differ at checkout.';
+
+  @override
+  String menuReferenceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reference discounts',
+      one: '1 reference discount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuReviewTitle => 'Ready to plan\nyour week';
+
+  @override
+  String get menuReviewIntro =>
+      'Check the details. You can change any of them later.';
+
+  @override
+  String get menuBudgetLabel => 'Budget';
+
+  @override
+  String get menuPeopleLabel => 'People';
+
+  @override
+  String get menuCuisinesLabel => 'Cuisines';
+
+  @override
+  String get menuExclusionsLabel => 'Skipping';
+
+  @override
+  String get menuAppliancesLabel => 'Appliances';
+
+  @override
+  String get menuStoresLabel => 'Stores';
+
+  @override
+  String get menuNoSelection => 'None selected';
+
+  @override
+  String menuWeeklyAmount(String amount) {
+    return '$amount a week';
+  }
+
+  @override
+  String menuAdultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count adults',
+      one: '1 adult',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuBuild => 'Build my week';
+
+  @override
+  String get menuBuilding => 'Building your week';
+
+  @override
+  String get menuBuildingTitle => 'Cooking up\nyour week';
+
+  @override
+  String menuBuildingIntro(String amount) {
+    return 'Matching 21 meals to your $amount budget and selected appliances.';
+  }
+
+  @override
+  String get menuBuildingCuisines => 'Checking cuisine preferences';
+
+  @override
+  String get menuBuildingExclusions => 'Checking skipped products';
+
+  @override
+  String get menuBuildingCost => 'Balancing cost across the week';
+
+  @override
+  String get menuBudgetErrorTitle => 'This budget is\ntoo tight for 21 meals';
+
+  @override
+  String menuBudgetErrorIntro(String people, String amount) {
+    return 'With your choices, the least expensive menu for $people costs about $amount a week.';
+  }
+
+  @override
+  String get menuChoicesErrorTitle => 'We need more\nrecipe options';
+
+  @override
+  String get menuChoicesErrorIntro =>
+      'The available recipes don\'t cover breakfast, lunch and dinner with these choices.';
+
+  @override
+  String get menuWaysToFit => 'Ways to make it fit';
+
+  @override
+  String menuRaiseBudget(String amount) {
+    return 'Raise the budget to $amount or more';
+  }
+
+  @override
+  String get menuUseAppliances => 'Add any cooking appliances you can use';
+
+  @override
+  String get menuReviewExclusions => 'Review the products you chose to skip';
+
+  @override
+  String menuSetBudget(String amount) {
+    return 'Set budget to $amount';
+  }
+
+  @override
+  String get menuChangeChoices => 'Change my choices';
+
+  @override
+  String get menuEmptyTitle => 'Plan your first\nweek of meals';
+
+  @override
+  String get menuEmptyIntro =>
+      'Tell us your budget, who eats and what you like. We plan breakfast, lunch and dinner for seven days.';
+
+  @override
+  String get menuFeatureBudget => 'Stays within your budget';
+
+  @override
+  String get menuFeatureBudgetInfo => 'Estimated prices for selected shops';
+
+  @override
+  String get menuFeatureSkip => 'Skips what you do not eat';
+
+  @override
+  String get menuFeatureSkipInfo => 'Uses the ingredients you choose';
+
+  @override
+  String get menuFeatureList => 'One shopping list';
+
+  @override
+  String get menuFeatureListInfo => 'Every ingredient, grouped by store';
+
+  @override
+  String get menuStart => 'Start planning';
+
+  @override
+  String get menuManual => 'Plan meals manually';
+
+  @override
+  String get menuYourWeek => 'Your week';
+
+  @override
+  String get menuOverview => 'Week at a glance';
+
+  @override
+  String get menuRebuild => 'Rebuild week';
+
+  @override
+  String menuBudgetSummary(String cost, String budget) {
+    return '$cost of $budget';
+  }
+
+  @override
+  String menuBudgetLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String menuMealCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count meals',
+      one: '1 meal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuServings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servings',
+      one: '1 serving',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuOffersSummary(String amount) {
+    return 'Estimated savings of $amount on this menu';
+  }
+
+  @override
+  String get menuOfferTitle => 'This week’s offers';
+
+  @override
+  String get menuStoreOffers => 'Store offers';
+
+  @override
+  String get menuAllStores => 'All stores';
+
+  @override
+  String get menuForMenu => 'For your menu';
+
+  @override
+  String menuSaveAmount(String amount) {
+    return 'Save $amount';
+  }
+
+  @override
+  String get menuOfferEmpty =>
+      'There are no reference discounts for this menu and store.';
+
+  @override
+  String menuForDishes(String dishes) {
+    return 'For $dishes';
+  }
+
+  @override
+  String get menuShopping => 'Shopping';
+
+  @override
+  String get menuShoppingTitle => 'Shopping list';
+
+  @override
+  String get menuShoppingEmpty =>
+      'Build your weekly menu to see the shopping list.';
+
+  @override
+  String menuShoppingFromStores(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stores',
+      one: '1 store',
+    );
+    return '$amount in $_temp0';
+  }
+
+  @override
+  String get menuAnyStore => 'Any store';
+
+  @override
+  String menuItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuOfferBadge => 'Offer';
+
+  @override
+  String menuGrams(String amount) {
+    return '$amount g';
+  }
+
+  @override
+  String menuKilograms(String amount) {
+    return '$amount kg';
+  }
+
+  @override
+  String menuPieces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces',
+      one: '1 piece',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuSaveError => 'Could not save your weekly menu. Try again.';
+
+  @override
+  String get menuDishMethod => 'Method';
+
+  @override
+  String get menuAuthWelcomeSubtitle =>
+      'Sign in to see your weekly menu and shopping list.';
+
+  @override
+  String get menuAuthRegisterSubtitle =>
+      'Create an account to share shopping lists with others.';
+
+  @override
+  String get menuAuthName => 'Name';
+
+  @override
+  String get menuAuthNameMissing => 'Enter your name.';
+
+  @override
+  String get menuAuthPrivacy => 'Privacy policy';
+
+  @override
+  String menuAuthPasswordMeter(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count characters',
+      one: '1 character',
+    );
+    return '$_temp0';
+  }
 }

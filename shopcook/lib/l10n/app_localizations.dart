@@ -3121,6 +3121,606 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All items are in the cart'**
   String get shopFinishAllDone;
+
+  /// No description provided for @menuContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get menuContinue;
+
+  /// No description provided for @menuStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of 6'**
+  String menuStep(int step);
+
+  /// No description provided for @menuBudgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who are we\ncooking for'**
+  String get menuBudgetTitle;
+
+  /// No description provided for @menuBudgetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a weekly budget and how many people eat. Recipes and the shopping list are sized to match.'**
+  String get menuBudgetIntro;
+
+  /// No description provided for @menuBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly budget'**
+  String get menuBudget;
+
+  /// No description provided for @menuBudgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers groceries for all 21 meals'**
+  String get menuBudgetHint;
+
+  /// No description provided for @menuBudgetInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weekly budget greater than zero.'**
+  String get menuBudgetInvalid;
+
+  /// No description provided for @menuPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People eating'**
+  String get menuPeople;
+
+  /// No description provided for @menuPortions.
+  ///
+  /// In en, this message translates to:
+  /// **'Adult portions'**
+  String get menuPortions;
+
+  /// No description provided for @menuPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount} per person a day'**
+  String menuPerDay(String amount);
+
+  /// No description provided for @menuFewerPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer people'**
+  String get menuFewerPeople;
+
+  /// No description provided for @menuMorePeople.
+  ///
+  /// In en, this message translates to:
+  /// **'More people'**
+  String get menuMorePeople;
+
+  /// No description provided for @menuCuisinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the kitchens\nyou love most'**
+  String get menuCuisinesTitle;
+
+  /// No description provided for @menuCuisinesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose up to five. Selected: {count}.'**
+  String menuCuisinesIntro(int count);
+
+  /// No description provided for @menuExclusionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything you\nwould rather skip'**
+  String get menuExclusionsTitle;
+
+  /// No description provided for @menuExclusionsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We leave these out of the menu. Add ingredients you avoid here.'**
+  String get menuExclusionsIntro;
+
+  /// No description provided for @menuSearchProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get menuSearchProducts;
+
+  /// No description provided for @menuSearchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Mushrooms, coriander…'**
+  String get menuSearchPlaceholder;
+
+  /// No description provided for @menuSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get menuSkipped;
+
+  /// No description provided for @menuSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Often skipped'**
+  String get menuSuggestions;
+
+  /// No description provided for @menuAddExclusion.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip {product}'**
+  String menuAddExclusion(String product);
+
+  /// No description provided for @menuAppliancesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is in\nyour kitchen'**
+  String get menuAppliancesTitle;
+
+  /// No description provided for @menuAppliancesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We only suggest recipes you can cook.'**
+  String get menuAppliancesIntro;
+
+  /// No description provided for @menuStoresTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do you\nusually shop'**
+  String get menuStoresTitle;
+
+  /// No description provided for @menuStoresIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to three. We use reference prices for these stores.'**
+  String get menuStoresIntro;
+
+  /// No description provided for @menuReferencePrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference prices'**
+  String get menuReferencePrices;
+
+  /// No description provided for @menuEstimateNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices are planning estimates, and can differ at checkout.'**
+  String get menuEstimateNotice;
+
+  /// No description provided for @menuReferenceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reference discount} other{{count} reference discounts}}'**
+  String menuReferenceCount(int count);
+
+  /// No description provided for @menuReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to plan\nyour week'**
+  String get menuReviewTitle;
+
+  /// No description provided for @menuReviewIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the details. You can change any of them later.'**
+  String get menuReviewIntro;
+
+  /// No description provided for @menuBudgetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get menuBudgetLabel;
+
+  /// No description provided for @menuPeopleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get menuPeopleLabel;
+
+  /// No description provided for @menuCuisinesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuisines'**
+  String get menuCuisinesLabel;
+
+  /// No description provided for @menuExclusionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipping'**
+  String get menuExclusionsLabel;
+
+  /// No description provided for @menuAppliancesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Appliances'**
+  String get menuAppliancesLabel;
+
+  /// No description provided for @menuStoresLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stores'**
+  String get menuStoresLabel;
+
+  /// No description provided for @menuNoSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'None selected'**
+  String get menuNoSelection;
+
+  /// No description provided for @menuWeeklyAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a week'**
+  String menuWeeklyAmount(String amount);
+
+  /// No description provided for @menuAdultCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 adult} other{{count} adults}}'**
+  String menuAdultCount(int count);
+
+  /// No description provided for @menuPeopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String menuPeopleCount(int count);
+
+  /// No description provided for @menuBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Build my week'**
+  String get menuBuild;
+
+  /// No description provided for @menuBuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'Building your week'**
+  String get menuBuilding;
+
+  /// No description provided for @menuBuildingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooking up\nyour week'**
+  String get menuBuildingTitle;
+
+  /// No description provided for @menuBuildingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching 21 meals to your {amount} budget and selected appliances.'**
+  String menuBuildingIntro(String amount);
+
+  /// No description provided for @menuBuildingCuisines.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking cuisine preferences'**
+  String get menuBuildingCuisines;
+
+  /// No description provided for @menuBuildingExclusions.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking skipped products'**
+  String get menuBuildingExclusions;
+
+  /// No description provided for @menuBuildingCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Balancing cost across the week'**
+  String get menuBuildingCost;
+
+  /// No description provided for @menuBudgetErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This budget is\ntoo tight for 21 meals'**
+  String get menuBudgetErrorTitle;
+
+  /// No description provided for @menuBudgetErrorIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'With your choices, the least expensive menu for {people} costs about {amount} a week.'**
+  String menuBudgetErrorIntro(String people, String amount);
+
+  /// No description provided for @menuChoicesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We need more\nrecipe options'**
+  String get menuChoicesErrorTitle;
+
+  /// No description provided for @menuChoicesErrorIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The available recipes don\'t cover breakfast, lunch and dinner with these choices.'**
+  String get menuChoicesErrorIntro;
+
+  /// No description provided for @menuWaysToFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Ways to make it fit'**
+  String get menuWaysToFit;
+
+  /// No description provided for @menuRaiseBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the budget to {amount} or more'**
+  String menuRaiseBudget(String amount);
+
+  /// No description provided for @menuUseAppliances.
+  ///
+  /// In en, this message translates to:
+  /// **'Add any cooking appliances you can use'**
+  String get menuUseAppliances;
+
+  /// No description provided for @menuReviewExclusions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the products you chose to skip'**
+  String get menuReviewExclusions;
+
+  /// No description provided for @menuSetBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Set budget to {amount}'**
+  String menuSetBudget(String amount);
+
+  /// No description provided for @menuChangeChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Change my choices'**
+  String get menuChangeChoices;
+
+  /// No description provided for @menuEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan your first\nweek of meals'**
+  String get menuEmptyTitle;
+
+  /// No description provided for @menuEmptyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us your budget, who eats and what you like. We plan breakfast, lunch and dinner for seven days.'**
+  String get menuEmptyIntro;
+
+  /// No description provided for @menuFeatureBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays within your budget'**
+  String get menuFeatureBudget;
+
+  /// No description provided for @menuFeatureBudgetInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated prices for selected shops'**
+  String get menuFeatureBudgetInfo;
+
+  /// No description provided for @menuFeatureSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skips what you do not eat'**
+  String get menuFeatureSkip;
+
+  /// No description provided for @menuFeatureSkipInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the ingredients you choose'**
+  String get menuFeatureSkipInfo;
+
+  /// No description provided for @menuFeatureList.
+  ///
+  /// In en, this message translates to:
+  /// **'One shopping list'**
+  String get menuFeatureList;
+
+  /// No description provided for @menuFeatureListInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Every ingredient, grouped by store'**
+  String get menuFeatureListInfo;
+
+  /// No description provided for @menuStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start planning'**
+  String get menuStart;
+
+  /// No description provided for @menuManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan meals manually'**
+  String get menuManual;
+
+  /// No description provided for @menuYourWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week'**
+  String get menuYourWeek;
+
+  /// No description provided for @menuOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Week at a glance'**
+  String get menuOverview;
+
+  /// No description provided for @menuRebuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebuild week'**
+  String get menuRebuild;
+
+  /// No description provided for @menuBudgetSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{cost} of {budget}'**
+  String menuBudgetSummary(String cost, String budget);
+
+  /// No description provided for @menuBudgetLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String menuBudgetLeft(String amount);
+
+  /// No description provided for @menuMealCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 meal} other{{count} meals}}'**
+  String menuMealCount(int count);
+
+  /// No description provided for @menuServings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 serving} other{{count} servings}}'**
+  String menuServings(int count);
+
+  /// No description provided for @menuOffersSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated savings of {amount} on this menu'**
+  String menuOffersSummary(String amount);
+
+  /// No description provided for @menuOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week’s offers'**
+  String get menuOfferTitle;
+
+  /// No description provided for @menuStoreOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Store offers'**
+  String get menuStoreOffers;
+
+  /// No description provided for @menuAllStores.
+  ///
+  /// In en, this message translates to:
+  /// **'All stores'**
+  String get menuAllStores;
+
+  /// No description provided for @menuForMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'For your menu'**
+  String get menuForMenu;
+
+  /// No description provided for @menuSaveAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {amount}'**
+  String menuSaveAmount(String amount);
+
+  /// No description provided for @menuOfferEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no reference discounts for this menu and store.'**
+  String get menuOfferEmpty;
+
+  /// No description provided for @menuForDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'For {dishes}'**
+  String menuForDishes(String dishes);
+
+  /// No description provided for @menuShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get menuShopping;
+
+  /// No description provided for @menuShoppingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping list'**
+  String get menuShoppingTitle;
+
+  /// No description provided for @menuShoppingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Build your weekly menu to see the shopping list.'**
+  String get menuShoppingEmpty;
+
+  /// No description provided for @menuShoppingFromStores.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} in {count, plural, =1{1 store} other{{count} stores}}'**
+  String menuShoppingFromStores(String amount, int count);
+
+  /// No description provided for @menuAnyStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Any store'**
+  String get menuAnyStore;
+
+  /// No description provided for @menuItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String menuItems(int count);
+
+  /// No description provided for @menuOfferBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer'**
+  String get menuOfferBadge;
+
+  /// No description provided for @menuGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} g'**
+  String menuGrams(String amount);
+
+  /// No description provided for @menuKilograms.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} kg'**
+  String menuKilograms(String amount);
+
+  /// No description provided for @menuPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 piece} other{{count} pieces}}'**
+  String menuPieces(int count);
+
+  /// No description provided for @menuSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your weekly menu. Try again.'**
+  String get menuSaveError;
+
+  /// No description provided for @menuDishMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get menuDishMethod;
+
+  /// No description provided for @menuAuthWelcomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see your weekly menu and shopping list.'**
+  String get menuAuthWelcomeSubtitle;
+
+  /// No description provided for @menuAuthRegisterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account to share shopping lists with others.'**
+  String get menuAuthRegisterSubtitle;
+
+  /// No description provided for @menuAuthName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get menuAuthName;
+
+  /// No description provided for @menuAuthNameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name.'**
+  String get menuAuthNameMissing;
+
+  /// No description provided for @menuAuthPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get menuAuthPrivacy;
+
+  /// No description provided for @menuAuthPasswordMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 character} other{{count} characters}}'**
+  String menuAuthPasswordMeter(int count);
 }
 
 class _AppLocalizationsDelegate

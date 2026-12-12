@@ -68,6 +68,7 @@ flutter:
   assets:
     - assets/illustrations/
     - assets/icons/
+    - assets/menu_planner/
 
   # Generates AppLocalizations from lib/l10n/*.arb (see l10n.yaml).
   generate: true

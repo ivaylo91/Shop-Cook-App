@@ -22,6 +22,8 @@ import 'features/meals/meal_detail_screen.dart';
 import 'features/pantry/pantry_screen.dart';
 import 'features/spending/spending_screen.dart';
 import 'features/plan/plan_screen.dart';
+import 'features/plan/menu_shopping_screen.dart';
+import 'features/plan/weekly_menu_screen.dart';
 import 'features/recipes/library_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/shell/app_shell.dart';
@@ -92,7 +94,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/plan',
-                builder: (context, state) => const PlanScreen(),
+                builder: (context, state) => const WeeklyMenuScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'overview',
+                    builder: (context, state) => const WeeklyOverviewScreen(),
+                  ),
+                  GoRoute(
+                    path: 'manual',
+                    builder: (context, state) => const PlanScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -107,8 +119,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/pantry',
-                builder: (context, state) => const PantryScreen(),
+                path: '/weekly-shopping',
+                builder: (context, state) => const MenuShoppingScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'offers',
+                    builder: (context, state) => const MenuOffersScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -156,6 +174,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/spending',
         builder: (context, state) => const SpendingScreen(),
+      ),
+      GoRoute(
+        path: '/pantry',
+        builder: (context, state) => const PantryScreen(),
       ),
       GoRoute(
         path: '/settings',

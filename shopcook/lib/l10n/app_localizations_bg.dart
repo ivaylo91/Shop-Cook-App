@@ -1969,4 +1969,420 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get shopFinishAllDone => 'Всички продукти са в количката';
+
+  @override
+  String get menuContinue => 'Продължи';
+
+  @override
+  String menuStep(int step) {
+    return 'Стъпка $step от 6';
+  }
+
+  @override
+  String get menuBudgetTitle => 'За кого\nготвим';
+
+  @override
+  String get menuBudgetIntro =>
+      'Задайте седмичен бюджет и брой хора. Ще съобразим рецептите и списъка за пазаруване.';
+
+  @override
+  String get menuBudget => 'Седмичен бюджет';
+
+  @override
+  String get menuBudgetHint => 'За продуктите за всичките 21 хранения';
+
+  @override
+  String get menuBudgetInvalid => 'Въведете седмичен бюджет над нула.';
+
+  @override
+  String get menuPeople => 'Брой хора';
+
+  @override
+  String get menuPortions => 'Порции за възрастни';
+
+  @override
+  String menuPerDay(String amount) {
+    return 'Около $amount на човек на ден';
+  }
+
+  @override
+  String get menuFewerPeople => 'По-малко хора';
+
+  @override
+  String get menuMorePeople => 'Повече хора';
+
+  @override
+  String get menuCuisinesTitle => 'Изберете любимите\nси кухни';
+
+  @override
+  String menuCuisinesIntro(int count) {
+    return 'Изберете до пет. Избрани: $count.';
+  }
+
+  @override
+  String get menuExclusionsTitle => 'Има ли продукти,\nкоито избягвате';
+
+  @override
+  String get menuExclusionsIntro =>
+      'Ще ги пропуснем в менюто. Добавете продуктите, които избягвате.';
+
+  @override
+  String get menuSearchProducts => 'Търсене на продукти';
+
+  @override
+  String get menuSearchPlaceholder => 'Гъби, кориандър…';
+
+  @override
+  String get menuSkipped => 'Изключени';
+
+  @override
+  String get menuSuggestions => 'Често изключвани';
+
+  @override
+  String menuAddExclusion(String product) {
+    return 'Изключване на $product';
+  }
+
+  @override
+  String get menuAppliancesTitle => 'Какви уреди\nимате';
+
+  @override
+  String get menuAppliancesIntro => 'Ще предложим рецепти според уредите ви.';
+
+  @override
+  String get menuStoresTitle => 'Къде обикновено\nпазарувате';
+
+  @override
+  String get menuStoresIntro =>
+      'Изберете до три магазина. Използваме ориентировъчни цени за тях.';
+
+  @override
+  String get menuReferencePrices => 'Ориентировъчни цени';
+
+  @override
+  String get menuEstimateNotice =>
+      'Цените са ориентировъчни и може да се различават на касата.';
+
+  @override
+  String menuReferenceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count примерни отстъпки',
+      one: '1 примерна отстъпка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuReviewTitle => 'Готови ли сте да\nпланирате седмицата';
+
+  @override
+  String get menuReviewIntro =>
+      'Проверете настройките. Можете да ги промените по-късно.';
+
+  @override
+  String get menuBudgetLabel => 'Бюджет';
+
+  @override
+  String get menuPeopleLabel => 'Хора';
+
+  @override
+  String get menuCuisinesLabel => 'Кухни';
+
+  @override
+  String get menuExclusionsLabel => 'Изключени';
+
+  @override
+  String get menuAppliancesLabel => 'Уреди';
+
+  @override
+  String get menuStoresLabel => 'Магазини';
+
+  @override
+  String get menuNoSelection => 'Няма избрани';
+
+  @override
+  String menuWeeklyAmount(String amount) {
+    return '$amount на седмица';
+  }
+
+  @override
+  String menuAdultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count възрастни',
+      one: '1 възрастен',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count души',
+      one: '1 човек',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuBuild => 'Създай менюто';
+
+  @override
+  String get menuBuilding => 'Създаваме менюто';
+
+  @override
+  String get menuBuildingTitle => 'Подготвяме\nседмичното меню';
+
+  @override
+  String menuBuildingIntro(String amount) {
+    return 'Подбираме 21 хранения според бюджета от $amount и избраните уреди.';
+  }
+
+  @override
+  String get menuBuildingCuisines => 'Проверяваме предпочитаните кухни';
+
+  @override
+  String get menuBuildingExclusions => 'Проверяваме изключените продукти';
+
+  @override
+  String get menuBuildingCost => 'Разпределяме разходите за седмицата';
+
+  @override
+  String get menuBudgetErrorTitle => 'Бюджетът не стига\nза 21 хранения';
+
+  @override
+  String menuBudgetErrorIntro(String people, String amount) {
+    return 'При тези настройки най-евтиното меню за $people струва около $amount на седмица.';
+  }
+
+  @override
+  String get menuChoicesErrorTitle => 'Нужни са още\nварианти за рецепти';
+
+  @override
+  String get menuChoicesErrorIntro =>
+      'Наличните рецепти не покриват закуска, обяд и вечеря при тези настройки.';
+
+  @override
+  String get menuWaysToFit => 'Какво можете да промените';
+
+  @override
+  String menuRaiseBudget(String amount) {
+    return 'Увеличете бюджета до $amount или повече';
+  }
+
+  @override
+  String get menuUseAppliances => 'Добавете уреди, с които можете да готвите';
+
+  @override
+  String get menuReviewExclusions => 'Проверете изключените продукти';
+
+  @override
+  String menuSetBudget(String amount) {
+    return 'Задай бюджет $amount';
+  }
+
+  @override
+  String get menuChangeChoices => 'Промени настройките';
+
+  @override
+  String get menuEmptyTitle => 'Планирайте първото\nси седмично меню';
+
+  @override
+  String get menuEmptyIntro =>
+      'Посочете бюджет, брой хора и предпочитания. Ще планираме закуска, обяд и вечеря за седем дни.';
+
+  @override
+  String get menuFeatureBudget => 'В рамките на бюджета';
+
+  @override
+  String get menuFeatureBudgetInfo =>
+      'Ориентировъчни цени за избраните магазини';
+
+  @override
+  String get menuFeatureSkip => 'Пропуска нежеланите продукти';
+
+  @override
+  String get menuFeatureSkipInfo => 'Съобразява се с избраните продукти';
+
+  @override
+  String get menuFeatureList => 'Един списък за пазаруване';
+
+  @override
+  String get menuFeatureListInfo => 'Всички продукти, групирани по магазин';
+
+  @override
+  String get menuStart => 'Започни планиране';
+
+  @override
+  String get menuManual => 'Ръчно планиране';
+
+  @override
+  String get menuYourWeek => 'Вашата седмица';
+
+  @override
+  String get menuOverview => 'Седмицата накратко';
+
+  @override
+  String get menuRebuild => 'Планирай отново';
+
+  @override
+  String menuBudgetSummary(String cost, String budget) {
+    return '$cost от $budget';
+  }
+
+  @override
+  String menuBudgetLeft(String amount) {
+    return 'Остават $amount';
+  }
+
+  @override
+  String menuMealCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count хранения',
+      one: '1 хранене',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuServings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count порции',
+      one: '1 порция',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuOffersSummary(String amount) {
+    return 'Очаквани спестявания от $amount за менюто';
+  }
+
+  @override
+  String get menuOfferTitle => 'Оферти за седмицата';
+
+  @override
+  String get menuStoreOffers => 'Оферти от магазини';
+
+  @override
+  String get menuAllStores => 'Всички магазини';
+
+  @override
+  String get menuForMenu => 'За вашето меню';
+
+  @override
+  String menuSaveAmount(String amount) {
+    return 'Спестявате $amount';
+  }
+
+  @override
+  String get menuOfferEmpty => 'Няма примерни отстъпки за това меню и магазин.';
+
+  @override
+  String menuForDishes(String dishes) {
+    return 'За $dishes';
+  }
+
+  @override
+  String get menuShopping => 'Пазаруване';
+
+  @override
+  String get menuShoppingTitle => 'Списък за пазаруване';
+
+  @override
+  String get menuShoppingEmpty =>
+      'Създайте седмично меню, за да видите списъка за пазаруване.';
+
+  @override
+  String menuShoppingFromStores(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count магазина',
+      one: '1 магазин',
+    );
+    return '$amount в $_temp0';
+  }
+
+  @override
+  String get menuAnyStore => 'Всеки магазин';
+
+  @override
+  String menuItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count продукта',
+      one: '1 продукт',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuOfferBadge => 'Оферта';
+
+  @override
+  String menuGrams(String amount) {
+    return '$amount г';
+  }
+
+  @override
+  String menuKilograms(String amount) {
+    return '$amount кг';
+  }
+
+  @override
+  String menuPieces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count броя',
+      one: '1 брой',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuSaveError =>
+      'Седмичното меню не можа да се запази. Опитайте отново.';
+
+  @override
+  String get menuDishMethod => 'Приготвяне';
+
+  @override
+  String get menuAuthWelcomeSubtitle =>
+      'Влезте, за да видите седмичното меню и списъка си.';
+
+  @override
+  String get menuAuthRegisterSubtitle =>
+      'Създайте профил, за да споделяте списъци за пазаруване.';
+
+  @override
+  String get menuAuthName => 'Име';
+
+  @override
+  String get menuAuthNameMissing => 'Въведете името си.';
+
+  @override
+  String get menuAuthPrivacy => 'Политика за поверителност';
+
+  @override
+  String menuAuthPasswordMeter(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count знака',
+      one: '1 знак',
+    );
+    return '$_temp0';
+  }
 }

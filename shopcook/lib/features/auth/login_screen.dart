@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/settings.dart';
 import '../../core/ui/ui.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../plan/menu_ui.dart';
 import 'auth_scaffold.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -126,16 +127,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = MenuColors.of(context);
 
     return AuthScaffold(
       title: l10n.authWelcome,
-      subtitle: l10n.loginSubtitle,
-      onBack: () => context.go('/intro'),
+      subtitle: l10n.menuAuthWelcomeSubtitle,
+      heroHeight: 232,
       form: [
         AuthField(
           controller: _email,
           label: l10n.authEmail,
           icon: AppGlyph.email,
+          plannerIcon: 'email',
           autofillHints: const [AutofillHints.email],
           keyboardType: TextInputType.emailAddress,
           errorText: _emailError,
@@ -145,6 +148,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           controller: _password,
           label: l10n.authPassword,
           icon: AppGlyph.lock,
+          plannerIcon: 'lock',
           autofillHints: const [AutofillHints.password],
           obscure: !_showPassword,
           errorText: _passwordError,
@@ -152,7 +156,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           onSubmitted: _submit,
           onChanged: _clearErrors,
           suffix: IconButton(
-            icon: AppIcon(_showPassword ? AppGlyph.eyeOff : AppGlyph.eye),
+            icon: MenuIcon(
+              _showPassword ? 'eye-off' : 'eye',
+              color: colors.text,
+            ),
             tooltip: _showPassword
                 ? l10n.authHidePassword
                 : l10n.authShowPassword,
@@ -163,9 +170,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton(
             onPressed: _busy ? null : _resetPassword,
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: colors.link,
+            ),
             child: Text(l10n.authForgotPassword),
           ),
         ),
+        const SizedBox(height: 16),
         if (_formError != null) ...[
           _FormError(message: _formError!),
           const SizedBox(height: Insets.lg),
@@ -174,33 +188,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           label: l10n.loginSubmit,
           busy: _busy,
           onPressed: _submit,
+          plannerStyle: true,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
-              const Expanded(child: Divider()),
+              Expanded(child: Divider(color: colors.line)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   l10n.authOr,
-                  style: AppText.caption.copyWith(
-                    color: context.palette.inkFaint,
-                  ),
+                  style: AppText.caption.copyWith(color: colors.muted),
                 ),
               ),
-              const Expanded(child: Divider()),
+              Expanded(child: Divider(color: colors.line)),
             ],
           ),
         ),
-        OutlinedButton(
+        MenuButton(
+          l10n.authUseLocally,
+          secondary: true,
           onPressed: _busy
               ? null
               : () => ref.read(deviceOnlyProvider.notifier).set(true),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(56),
-          ),
-          child: Text(l10n.authUseLocally),
         ),
       ],
       below: [
@@ -208,12 +219,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              l10n.loginNoAccount,
-              style: AppText.body.copyWith(color: context.palette.inkMuted),
-            ),
+            Text(l10n.loginNoAccount, style: menuText(colors.sub, 14, 20)),
             TextButton(
               onPressed: _busy ? null : () => context.push('/register'),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.link,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
               child: Text(l10n.loginCreateOne),
             ),
           ],

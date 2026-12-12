@@ -71,11 +71,13 @@ class AuthRepository {
   Future<AuthResult> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     try {
       final response = await _client.auth.signUp(
         email: email.trim(),
         password: password,
+        data: displayName == null ? null : {'display_name': displayName},
       );
 
       // With email confirmation enabled, Supabase creates the user but

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/design.dart';
 import '../../core/localization.dart';
-import '../../core/ui/ui.dart';
+import '../plan/menu_ui.dart';
 
 class AppNavBar extends StatelessWidget {
   final int currentIndex;
@@ -16,21 +16,22 @@ class AppNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
+    final colors = MenuColors.of(context);
     final l10n = context.l10n;
     final destinations = [
-      (AppGlyph.home, l10n.navHome),
-      (AppGlyph.calendar, l10n.navPlan),
-      (AppGlyph.book, l10n.navRecipes),
-      (AppGlyph.fridge, l10n.pantryTitle),
+      ('home', l10n.navHome),
+      ('calendar', l10n.navPlan),
+      ('recipes', l10n.navRecipes),
+      ('shopping', l10n.menuShopping),
     ];
     return Material(
-      color: palette.card,
+      color: colors.card,
       child: SafeArea(
         top: false,
+        minimum: const EdgeInsets.only(bottom: 19),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: palette.divider)),
+            border: Border(top: BorderSide(color: colors.line)),
           ),
           child: Row(
             children: [
@@ -41,11 +42,12 @@ class AppNavBar extends StatelessWidget {
                     selected: currentIndex == index,
                     label: label,
                     excludeSemantics: true,
+                    onTap: () => onSelect(index),
                     child: InkWell(
                       onTap: () => onSelect(index),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          vertical: 9,
+                          vertical: 11,
                           horizontal: 3,
                         ),
                         child: Column(
@@ -56,19 +58,19 @@ class AppNavBar extends StatelessWidget {
                                   ? Duration.zero
                                   : Motion.fast,
                               width: 56,
-                              height: 32,
+                              height: 28,
                               decoration: BoxDecoration(
                                 color: currentIndex == index
-                                    ? palette.accentSoft
+                                    ? colors.selected
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(Radii.pill),
                               ),
                               child: Center(
-                                child: AppIcon(
+                                child: MenuIcon(
                                   icon,
                                   color: currentIndex == index
-                                      ? palette.onAccentSoft
-                                      : palette.inkMuted,
+                                      ? (index == 3 ? colors.link : colors.text)
+                                      : colors.sub,
                                 ),
                               ),
                             ),
@@ -77,13 +79,13 @@ class AppNavBar extends StatelessWidget {
                               label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppText.caption.copyWith(
-                                color: currentIndex == index
-                                    ? palette.ink
-                                    : palette.inkMuted,
-                                fontWeight: currentIndex == index
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
+                              style: menuText(
+                                currentIndex == index
+                                    ? colors.link
+                                    : colors.sub,
+                                12,
+                                16,
+                                FontWeight.w500,
                               ),
                             ),
                           ],

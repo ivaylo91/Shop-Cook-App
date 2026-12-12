@@ -177,8 +177,15 @@ class DisplayNameController extends Notifier<String> {
 
   @override
   String build() {
-    ref.watch(currentUserIdProvider);
-    return ref.watch(sharedPreferencesProvider).getString(_key) ?? '';
+    final owner = ref.watch(currentUserIdProvider);
+    final stored = ref.watch(sharedPreferencesProvider).getString(_key);
+    if (stored != null) return stored;
+    if (owner == null || owner == deviceOnlyUserId) return '';
+    final name = ref
+        .watch(authRepositoryProvider)
+        .currentUser
+        ?.userMetadata?['display_name'];
+    return name is String ? name.trim() : '';
   }
 
   Future<void> set(String name) async {

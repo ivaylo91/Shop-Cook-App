@@ -5,6 +5,7 @@ import '../../core/design.dart';
 import '../../core/localization.dart';
 import '../../core/settings.dart';
 import '../../core/ui/ui.dart';
+import '../plan/menu_ui.dart';
 
 class AuthScaffold extends ConsumerWidget {
   final String title;
@@ -12,6 +13,7 @@ class AuthScaffold extends ConsumerWidget {
   final List<Widget> form;
   final List<Widget> below;
   final VoidCallback? onBack;
+  final double? heroHeight;
 
   const AuthScaffold({
     super.key,
@@ -20,11 +22,96 @@ class AuthScaffold extends ConsumerWidget {
     required this.form,
     this.below = const [],
     this.onBack,
+    this.heroHeight,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
+    final hero = heroHeight;
+    if (hero != null) {
+      final colors = MenuColors.of(context);
+      return Scaffold(
+        backgroundColor: colors.ground,
+        body: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: EdgeInsets.zero,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    MenuHero(
+                      height: hero,
+                      overlay: SafeArea(
+                        bottom: false,
+                        child: Align(
+                          alignment: AlignmentDirectional.topEnd,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 24, top: 8),
+                            child: Material(
+                              color: colors.card,
+                              shape: const CircleBorder(),
+                              child: PopupMenuButton<Locale>(
+                                icon: AppIcon(
+                                  AppGlyph.globe,
+                                  color: colors.text,
+                                ),
+                                tooltip: context.l10n.settingsLanguage,
+                                onSelected: (locale) => ref
+                                    .read(localeProvider.notifier)
+                                    .set(locale),
+                                itemBuilder: (_) => [
+                                  for (final locale in supportedAppLocales)
+                                    PopupMenuItem(
+                                      value: locale,
+                                      child: Text(localeEndonym(locale)),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 32, 24, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(title, style: menuText(colors.text, 30, 36)),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              subtitle!,
+                              style: menuText(colors.sub, 16, 24),
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          AutofillGroup(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: form,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+                      child: Column(children: below),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -116,25 +203,29 @@ class AuthSubmitButton extends StatelessWidget {
   final String label;
   final bool busy;
   final VoidCallback onPressed;
+  final bool plannerStyle;
 
   const AuthSubmitButton({
     super.key,
     required this.label,
     required this.busy,
     required this.onPressed,
+    this.plannerStyle = false,
   });
 
   @override
-  Widget build(BuildContext context) => FilledButton(
-    onPressed: busy ? null : onPressed,
-    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-    child: busy
-        ? const SizedBox.square(
-            dimension: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        : Text(label),
-  );
+  Widget build(BuildContext context) => plannerStyle && !busy
+      ? MenuButton(label, onPressed: onPressed)
+      : FilledButton(
+          onPressed: busy ? null : onPressed,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+          child: busy
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(label),
+        );
 }
 
 /// Email and password fields share enough behaviour to be worth one widget.
@@ -153,6 +244,8 @@ class AuthField extends StatelessWidget {
   /// it, rather than leaving "Enter your email" under a filled-in field.
   final VoidCallback? onChanged;
   final Widget? suffix;
+  final String? plannerIcon;
+  final int? maxLength;
 
   const AuthField({
     super.key,
@@ -167,6 +260,8 @@ class AuthField extends StatelessWidget {
     this.onSubmitted,
     this.onChanged,
     this.suffix,
+    this.plannerIcon,
+    this.maxLength,
   });
 
   static OutlineInputBorder _well(Color ring, {double width = 1}) =>
@@ -178,6 +273,20 @@ class AuthField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final colors = MenuColors.of(context);
+    final themed = plannerIcon != null;
+    final foreground = themed ? colors.text : palette.ink;
+    final secondary = themed ? colors.sub : palette.inkMuted;
+    final fieldColor = themed ? colors.card : palette.card;
+    final line = themed ? colors.line : palette.divider;
+    final accent = themed ? colors.selectedBorder : palette.accent;
+    final danger = themed ? colors.danger : palette.danger;
+    OutlineInputBorder ring(Color color, {double width = 1}) => themed
+        ? OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: color, width: width),
+          )
+        : _well(color, width: width);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -186,14 +295,15 @@ class AuthField extends StatelessWidget {
           Text(
             label,
             style: AppText.caption.copyWith(
-              color: palette.inkMuted,
+              color: secondary,
               fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontWeight: themed ? FontWeight.w500 : FontWeight.w600,
             ),
           ),
           const SizedBox(height: 7),
           TextField(
             controller: controller,
+            maxLength: maxLength,
             obscureText: obscure,
             keyboardType: keyboardType,
             textInputAction: textInputAction,
@@ -202,42 +312,50 @@ class AuthField extends StatelessWidget {
             enableSuggestions: !obscure,
             onChanged: (_) => onChanged?.call(),
             onSubmitted: (_) => onSubmitted?.call(),
-            style: AppText.bodyLarge.copyWith(color: palette.ink),
+            style: themed
+                ? menuText(foreground, 16, 24)
+                : AppText.bodyLarge.copyWith(color: foreground),
             decoration: InputDecoration(
               labelText: label,
+              counterText: maxLength == null ? null : '',
               floatingLabelBehavior: FloatingLabelBehavior.never,
               labelStyle: const TextStyle(color: Colors.transparent),
               filled: true,
-              fillColor: palette.card,
-              contentPadding: const EdgeInsets.symmetric(vertical: 16),
-              border: _well(palette.divider),
-              enabledBorder: _well(palette.divider),
-              focusedBorder: _well(palette.accent, width: 2),
-              errorBorder: _well(palette.danger, width: 2),
-              focusedErrorBorder: _well(palette.danger, width: 2),
+              fillColor: fieldColor,
+              contentPadding: EdgeInsets.symmetric(vertical: themed ? 12 : 16),
+              border: ring(line),
+              enabledBorder: ring(line),
+              focusedBorder: ring(accent, width: 2),
+              errorBorder: ring(danger, width: 2),
+              focusedErrorBorder: ring(danger, width: 2),
               error: errorText == null
                   ? null
                   : Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AppIcon(AppGlyph.alert, color: palette.danger),
+                        AppIcon(AppGlyph.alert, color: danger),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             errorText!,
-                            style: AppText.caption.copyWith(
-                              color: palette.danger,
-                            ),
+                            style: AppText.caption.copyWith(color: danger),
                           ),
                         ),
                       ],
                     ),
               prefixIcon: Center(
                 widthFactor: 1.5,
-                child: AppIcon(
-                  icon,
-                  color: errorText == null ? palette.inkMuted : palette.danger,
-                ),
+                child: themed
+                    ? MenuIcon(
+                        plannerIcon!,
+                        color: errorText == null ? secondary : danger,
+                      )
+                    : AppIcon(
+                        icon,
+                        color: errorText == null
+                            ? palette.inkMuted
+                            : palette.danger,
+                      ),
               ),
               suffixIcon: suffix == null ? null : ExcludeFocus(child: suffix!),
             ),

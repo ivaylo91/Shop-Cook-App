@@ -14,6 +14,7 @@ import '../home_widget/home_widget_sync.dart';
 import '../notifications/push.dart';
 import '../onboarding/intro.dart';
 import '../pantry/use_by_reminders.dart';
+import '../plan/weekly_menu.dart';
 import '../sharing/share_actions.dart';
 import '../shopping/category_label.dart';
 
@@ -141,6 +142,11 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  ),
+                  _LinkRow(
+                    icon: AppGlyph.fridge,
+                    title: l10n.pantryTitle,
+                    onTap: () => context.push('/pantry'),
                   ),
                   _LinkRow(
                     icon: AppGlyph.chart,
@@ -467,6 +473,7 @@ class _DeleteAccountButtonState extends ConsumerState<_DeleteAccountButton> {
     final messenger = ScaffoldMessenger.of(context);
     final auth = ref.read(authRepositoryProvider);
     final database = ref.read(databaseProvider);
+    final preferences = ref.read(sharedPreferencesProvider);
     final userId = auth.currentUser?.id;
     if (userId == null) return;
 
@@ -484,6 +491,7 @@ class _DeleteAccountButtonState extends ConsumerState<_DeleteAccountButton> {
     final deleted = await auth.deleteAccount();
     if (deleted) {
       await database.deleteUserData(userId);
+      await preferences.remove(weeklyMenuStorageKey(userId));
       await clearHomeWidget();
     } else if (mounted) {
       setState(() => _busy = false);
